@@ -1,4 +1,4 @@
-.ccbook{max-width:1040px;margin:auto;padding:18px 12px 96px;color:#193452;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ccbook{box-sizing:border-box;width:100%;max-width:calc(var(--ft-content-max,92rem) + 2 * var(--ft-page-gutter,14px));margin:auto;padding:18px 12px 96px;color:#193452;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .ccbook *{box-sizing:border-box}
 .ccbook :is(header,footer,.ccrow){display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .ccbook :is(h1,h2){margin:0 auto 0 0;font-weight:750;color:#16375d;font-size:19px}
@@ -111,7 +111,7 @@
 .ccbook .cccredit{color:#076455;background:#ddf5ee;padding:9px 12px;border-radius:8px;font-weight:650}
 .ccbook .ccchoices{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 .ccbook .ccchoices button{flex:auto}
-.ccbook.rw{max-width:820px}
+
 .rwbox{border:1px solid #d5e1e9;background:white;border-radius:16px;padding:18px;margin:13px 0}
 .rwsearch,.rwfields,.rwsteps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .rwsearch{grid-template-columns:minmax(0,1fr) 155px}
