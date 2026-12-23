@@ -2,15 +2,16 @@
 import "@/app/family-harmony.css";
 
 import { useEffect, useState } from "react";
+import { CreditCard } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import {
-  ArrowUpRight,
+  PanelsTopLeft,
   Calculator,
   CalendarDays,
-  ChevronDown,
+  Plus, Minus,
   DatabaseBackup,
   House,
   Wallet,
@@ -21,10 +22,9 @@ import {
   ShoppingBasket,
   StickyNote,
   Tags,
-  TrendingUp,
+  ChartPie,
   User,
-  ChevronLeft,
-  ChevronRight,
+  PanelLeft,
 } from "lucide-react";
 import BottomNav from "./BottomNav";
 
@@ -35,6 +35,7 @@ const NAV_GROUPS = [
     items: [
       { name: "記帳管理", href: "/ledger", icon: LayoutDashboard },
       { name: "拆帳管理", href: "/settlement", icon: Calculator },
+      { name: "信用卡帳務管理", href: "/cards", icon: CreditCard },
       { name: "帳單管理", href: "/bills", icon: Receipt },
       { name: "記帳設定", href: "/settings/categories", icon: Tags },
       { name: "資料備份", href: "/settings/backup", icon: DatabaseBackup },
@@ -44,7 +45,7 @@ const NAV_GROUPS = [
     title: "投資工具",
     icon: ChartNoAxesColumnIncreasing,
     items: [
-      { name: "股票管理", href: "/investments", icon: TrendingUp },
+      { name: "股票管理", href: "/investments", icon: ChartPie },
     ],
   },
   {
@@ -108,7 +109,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <div className={`drawer family-shell${isSidebarCollapsed ? " family-sidebar-collapsed" : " lg:drawer-open"}`}>
       {canCollapseSidebar && <div className="family-sidebar-floating">
         <button type="button" aria-label={isSidebarCollapsed ? "展開選單" : "收合選單"} title={isSidebarCollapsed ? "展開選單" : "收合選單"} aria-expanded={!isSidebarCollapsed} aria-controls="family-navigation" onClick={() => { setSidebarCollapsed(current => !current); setDrawerOpen(false); }}>
-          {isSidebarCollapsed ? <ChevronRight size={18} aria-hidden="true" /> : <ChevronLeft size={18} aria-hidden="true" />}
+          <PanelLeft size={18} aria-hidden="true" />
         </button>
       </div>}
       <input id="app-drawer" type="checkbox" className="drawer-toggle" checked={drawerOpen} onChange={event => setDrawerOpen(event.target.checked)} />
@@ -128,7 +129,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <Link href="https://shift-leave-manager.vercel.app/" target="_blank" rel="noreferrer" className="shift-shortcut">
             <House aria-hidden="true" />
             <span><strong>值班休假</strong><small>開啟管理工具</small></span>
-            <ArrowUpRight aria-hidden="true" />
+            <PanelsTopLeft aria-hidden="true" />
           </Link>
 
           <nav className="family-nav" aria-label="主要導覽">
@@ -138,7 +139,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               return (
                 <div key={group.title} className={`family-nav-group${expanded ? " expanded" : ""}`}>
                   <button type="button" className="family-nav-group-toggle" aria-expanded={expanded} aria-controls={`nav-${group.title}`} onClick={() => toggleGroup(group.title)}>
-                    <span className="family-nav-group-label"><GroupIcon aria-hidden="true" /><span>{group.title}</span></span><ChevronDown aria-hidden="true" />
+                    <span className="family-nav-group-label"><GroupIcon aria-hidden="true" /><span>{group.title}</span></span>{expanded?<Minus aria-hidden="true"/>:<Plus aria-hidden="true"/>}
                   </button>
                   <div id={`nav-${group.title}`} className="family-nav-group-items" hidden={!expanded}>
                     {group.items.map(({ name, href, icon: Icon }) => (

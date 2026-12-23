@@ -1,7 +1,8 @@
 "use client";
 
+import { CreditCard, BadgePercent } from "lucide-react";
 import Link from "next/link";
-import { Wallet, LayoutDashboard, Calculator, Receipt, CalendarDays, ShoppingBasket, Sun, StickyNote, TrendingUp, ArrowUpRight, DatabaseBackup, Settings, House } from "lucide-react";
+import { Wallet, LayoutDashboard, Calculator, Receipt, CalendarDays, ShoppingBasket, Sun, StickyNote, ChartPie, PanelsTopLeft, DatabaseBackup, Settings, House } from "lucide-react";
 import "./home-harmony.css";
 
 // Presentation groups only. All existing destinations and descriptions are retained.
@@ -10,10 +11,12 @@ const groups = [
     { name: "記帳本", desc: "日常收支與拆帳", href: "/ledger", icon: Wallet, color: "blue" },
     { name: "財務儀表板", desc: "收支統計與明細匯出", href: "/ledger/dashboard", icon: LayoutDashboard, color: "teal" },
     { name: "拆帳管理", desc: "代墊款計算與批次結清", href: "/settlement", icon: Calculator, color: "orange" },
+    { name: "信用卡帳務管理", href: "/cards", icon: CreditCard, desc: "帳單與繳款紀錄", color: "teal" },
+    { name: "消費回饋查詢", href: "/cards#rewards", icon: BadgePercent, desc: "比較回饋方案與付款方式", color: "orange" },
     { name: "帳單管理", desc: "水電信貸等固定支出", href: "/bills", icon: Receipt, color: "blue" },
   ] },
-  { title: "投資", tone: "investment", icon: TrendingUp, tools: [
-    { name: "股票買賣管理", desc: "持股、成本與損益紀錄", href: "/investments", icon: TrendingUp, color: "orange" },
+  { title: "投資", tone: "investment", icon: ChartPie, tools: [
+    { name: "股票買賣管理", desc: "持股、成本與損益紀錄", href: "/investments", icon: ChartPie, color: "orange" },
   ] },
   { title: "生活", tone: "life", icon: House, tools: [
     { name: "行事曆", desc: "全家行程與排班規劃", href: "/calendar", icon: CalendarDays, color: "blue" },
@@ -56,7 +59,7 @@ export default function HomePage() {
                     return (
                       <Link className="home-tool" href={tool.href} key={tool.href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined}>
                         <span className={`home-tool-icon home-tool-icon--${tool.color}`}><Icon aria-hidden="true" strokeWidth={2.2} /></span>
-                        <span className="home-tool-name">{tool.name}{external && <ArrowUpRight aria-label="另開分頁" />}</span>
+                        <span className="home-tool-name">{tool.name}{external && <PanelsTopLeft aria-label="另開分頁" />}</span>
                         <span className="home-tool-desc">{tool.desc}</span>
                       </Link>
                     );

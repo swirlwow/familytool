@@ -140,3 +140,33 @@ body:has(.calendar-ui) .family-bottom-nav a.active::before { background:#087c80 
 .family-dialog .calendar-editor .bg-orange-600 { background:#087c80 !important; color:white !important; }
 .family-dialog .calendar-editor .bg-orange-100 { background:#e8faf7 !important; color:#146468 !important; }
 .family-dialog .calendar-editor :is(input,textarea):focus { border-color:#087c80 !important; box-shadow:0 0 0 2px #087c8026 !important; }
+
+/* Stock accounts and the memo board share the finance section bands. */
+.family-shell .family-content .investments-ui .app-header,
+.family-shell .family-content :is(.stickies-pilot,.sticky-detail-ui) .app-header{
+ background:linear-gradient(110deg,#ffe2ae,#fff2d9 70%,#ffe6d6) !important;
+ border:1px solid #f0d5aa!important;border-radius:14px!important;padding:14px 16px!important;
+}
+.family-shell .family-content :is(.stickies-pilot,.sticky-detail-ui) .app-header{
+ background:linear-gradient(110deg,#bdeee1,#e0f8f1 60%,#e2f2ff)!important;border-color:#b9e3da!important;
+}
+.family-shell .family-content .investments-ui .app-header h1{color:#814308!important}
+.family-shell .family-content :is(.stickies-pilot,.sticky-detail-ui) .app-header h1{color:#076362!important}
+.family-shell .family-content .investments-ui article.app-panel>header{background:linear-gradient(110deg,#e2dafa,#f3efff)!important}
+.family-shell .family-content .investments-ui .stock-metrics>div:nth-child(4n+1){background:#e6f2ff!important}
+.family-shell .family-content .investments-ui .stock-metrics>div:nth-child(4n+2){background:#fff1d8!important}
+.family-shell .family-content .investments-ui .stock-metrics>div:nth-child(4n+3){background:#ffe9ec!important}
+.family-shell .family-content .investments-ui .stock-metrics>div:nth-child(4n){background:#def6ed!important}
+.family-shell .family-content .stock-metrics p:is(.text-slate-400,.text-slate-500){color:#47576b!important}
+.family-shell .family-content .investments-ui summary{list-style:none}
+.investments-ui summary::-webkit-details-marker{display:none}
+.investments-ui details>summary:after{content:" ＋"}
+.investments-ui details[open]>summary:after{content:" −"}
+.family-shell .family-content :is(.investments-ui,.stickies-pilot,.sticky-detail-ui) select{appearance:none!important;background-image:none!important}
+.family-shell .family-content :is(.investments-ui,.stickies-pilot,.sticky-detail-ui) input::-webkit-inner-spin-button{appearance:none}
+.family-shell .family-content .stickies-pilot section.app-panel:has(.sticky-list-toolbar){background:linear-gradient(110deg,#fff5dc,#fffaf1)!important;border-color:#edd8af!important}
+.family-shell .family-content .stickies-pilot .sticky-card{box-shadow:0 5px 12px #38306610!important;border-color:var(--tape)!important}
+.family-shell .family-content .stickies-pilot .sticky-card .sticky-drag-handle{background:#ffffffa6;color:#514365}
+
+.family-shell .family-content .stickies-pilot .app-header h1{position:static;width:auto;height:auto;clip-path:none;overflow:visible}
+.family-shell .family-content .stickies-pilot .app-header div:has(> h1)>div{display:flex;background:#fff9e4;color:#915500}
