@@ -20,7 +20,7 @@ import {
   LayoutDashboard,
   Receipt,
   ShoppingBasket,
-  StickyNote,
+  StickyNote, Library,
   Tags,
   ChartPie,
   User,
@@ -54,6 +54,7 @@ const NAV_GROUPS = [
     items: [
       { name: "行事曆", href: "/calendar", icon: CalendarDays },
       { name: "待購清單", href: "/shopping", icon: ShoppingBasket },
+      { name: "我的資料庫", href: "/library", icon: Library },
       { name: "便條紙", href: "/stickies", icon: StickyNote },
     ],
   },

@@ -7,7 +7,7 @@ import { DndContext, MouseSensor, TouchSensor, KeyboardSensor, closestCenter, us
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { SortableSticky } from "./SortableSticky";
 import { applyStickyOrder, mergeStickyOrder, parseStickyOrder, stickyOrderKey } from "@/lib/sticky-order";
-import { StickyNote, Plus, Search, Trash2, Pencil, Save, X, Filter } from "lucide-react";
+import { Library, StickyNote, Plus, Search, Trash2, Pencil, Save, X, Filter } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import "./stickies-pilot.css";
@@ -397,6 +397,7 @@ export default function StickiesPage() {
                       <div className="flex shrink-0 gap-1">
                         {!isEditing ? (
                           <>
+                            <a href={`/library?note=${encodeURIComponent(s.id)}`} className="btn btn-ghost btn-xs btn-square rounded-md" title="轉存至我的資料庫" aria-label={`轉存「${s.title}」至我的資料庫`} onClick={e=>e.stopPropagation()}><Library className="w-4 h-4 text-teal-700" /></a>
                             <button className="btn btn-ghost btn-xs btn-square rounded-md hover:bg-black/10" onClick={() => beginEdit(s)} aria-label={`編輯便條紙「${s.title || "未命名"}」`}>
                               <Pencil className="w-3.5 h-3.5 text-slate-600" />
                             </button>

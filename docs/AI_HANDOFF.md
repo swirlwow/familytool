@@ -114,3 +114,6 @@ node node_modules/vite/bin/vite.js --config tools/ui-preview/vite.config.mjs
 可貼給其他 AI 的接續指令：
 
 > 請接續 swirlwow/familytool 的 ui/settings-visual-pilot-20260925 分支。先讀 AGENTS.md 與 docs/AI_HANDOFF.md，核對遠端、本機及正式部署版本，保留未提交修改。Google Drive 同步暫停，本機保留。只處理我本次指定的內容，完成測試後說明差異與未驗證範圍；未經本次授權不要部署、改正式資料或覆蓋其他人的修改。
+
+## 我的資料庫（2026-12-25）
+/library 提供四個資料夾，首頁及生活工具有入口。Supabase life 已套用 library_entries（依 auth.uid() 限制，revision 避免覆蓋）。便條轉存只複製標題、內容和歸屬，附件留在原便條。收藏的分享圖片由 /api/library/cover 驗證公開位址後產生縮圖，無圖可手動上傳。每筆一個 1 MB 內圖片或 PDF。未擴充原有備份工具。284 測試與建置通過，隔離瀏覽器測試 390/1420，未使用正式帳號寫入驗收。本次 main 與發布分支同步，部署結果請查 Vercel 正式別名。

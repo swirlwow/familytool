@@ -2,7 +2,7 @@
 
 import { CreditCard, BadgePercent } from "lucide-react";
 import Link from "next/link";
-import { Wallet, LayoutDashboard, Calculator, Receipt, CalendarDays, ShoppingBasket, Sun, StickyNote, ChartPie, PanelsTopLeft, DatabaseBackup, Settings, House } from "lucide-react";
+import { Wallet, LayoutDashboard, Calculator, Receipt, CalendarDays, ShoppingBasket, Sun, StickyNote, Library, ChartPie, PanelsTopLeft, DatabaseBackup, Settings, House } from "lucide-react";
 import "./home-harmony.css";
 
 // Presentation groups only. All existing destinations and descriptions are retained.
@@ -21,6 +21,7 @@ const groups = [
   { title: "生活", tone: "life", icon: House, tools: [
     { name: "行事曆", desc: "全家行程與排班規劃", href: "/calendar", icon: CalendarDays, color: "blue" },
     { name: "待購清單", desc: "保存連結與安排採買", href: "/shopping", icon: ShoppingBasket, color: "teal" },
+    { name: "我的資料庫", desc: "家庭、工作、提示詞與網站收藏", href: "/library", icon: Library, color: "purple" },
     { name: "便條紙", desc: "隨手紀錄與牆上便利貼", href: "/stickies", icon: StickyNote, color: "orange" },
     { name: "值班休假", desc: "值班、補休與特休管理", href: "https://shift-leave-manager.vercel.app/", icon: Sun, color: "coral" },
   ] },

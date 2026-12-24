@@ -1,0 +1,631 @@
+.ft-lib * {
+  box-sizing: border-box;
+}
+.ft-lib {
+  margin: 0;
+  background: #fffcf6;
+  color: #202e55;
+  font:
+    15px/1.6 "Microsoft JhengHei",
+    system-ui,
+    sans-serif;
+}
+.ft-lib button,
+.ft-lib input,
+.ft-lib select,
+.ft-lib textarea,
+.ft-lib a {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #e0e4ee;
+  border-radius: 10px;
+  padding: 9px 13px;
+  background: white;
+  min-width: 0;
+}
+.ft-lib button,
+.ft-lib a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  font-weight: 700;
+  text-decoration: none;
+  transition: 0.18s;
+}
+.ft-lib button:hover,
+.ft-lib a:hover {
+  filter: brightness(0.96);
+  box-shadow: 0 3px 8px #28366012;
+}
+.ft-lib svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  vertical-align: middle;
+}
+.ft-lib input:focus,
+.ft-lib textarea:focus,
+.ft-lib select:focus {
+  outline: 2px solid #69bcb6;
+}
+.ft-lib select {
+  appearance: none;
+}
+.ft-lib main {
+  padding: 20px var(--ft-page-gutter) 70px;
+}
+.ft-lib section {
+  max-width: 1472px;
+  margin: auto;
+}
+.ft-lib .librow,
+.ft-lib header,
+.ft-lib footer,
+.ft-lib nav,
+.ft-lib .tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ft-lib header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 20px 24px;
+  border-radius: 18px;
+  background: linear-gradient(105deg, #fff0cf, #fff8e9 65%, #fef0cf);
+  border: 1px solid #f3dbb1;
+  min-height: 124px;
+}
+.ft-lib header:after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 52%;
+  background: url(/images/home-family-garden.webp) center 56% / cover;
+  mask-image: linear-gradient(90deg, transparent, #000 30%);
+  z-index: -1;
+}
+.ft-lib h1,
+.ft-lib h2,
+.ft-lib h3,
+.ft-lib p {
+  margin: 0;
+}
+.ft-lib h1 {
+  font-size: 27px;
+  letter-spacing: 1px;
+}
+.ft-lib h1 svg {
+  width: 31px;
+  height: 31px;
+  color: #b76823;
+  margin-right: 10px;
+}
+.ft-lib header p {
+  color: #836344;
+  font-size: 14px;
+  margin-top: 4px;
+}
+.ft-lib .libtabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+  margin: 24px 0 18px;
+}
+.ft-lib .t0 {
+  --bg: #ffe3e8;
+  --fg: #ac365c;
+  --line: #f5b2c4;
+}
+.ft-lib .t1 {
+  --bg: #dff0ff;
+  --fg: #165f9f;
+  --line: #9accf5;
+}
+.ft-lib .t2 {
+  --bg: #eee5ff;
+  --fg: #7441af;
+  --line: #ccb4f5;
+}
+.ft-lib .t3 {
+  --bg: #d9f6ed;
+  --fg: #107769;
+  --line: #98dfcb;
+}
+.ft-lib .libtabs button {
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  padding: 16px;
+  position: relative;
+  border-radius: 0 15px 15px 15px;
+  justify-content: flex-start;
+  font-size: 17px;
+  gap: 10px;
+}
+.ft-lib .libtabs button:before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: -1px;
+  width: 34%;
+  height: 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 10px 14px 0 0;
+}
+.ft-lib .libtabs button.active {
+  box-shadow: inset 0 -4px var(--fg);
+}
+.ft-lib .libtabs svg {
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+  background: #ffffffb8;
+  border-radius: 11px;
+}
+.ft-lib .libtabs small {
+  margin-left: auto;
+  font-size: 16px;
+}
+.ft-lib .primary {
+  background: #097878;
+  border-color: #097878;
+  color: white;
+}
+.ft-lib .tools {
+  padding: 13px;
+  border: 1px solid #ede5d9;
+  background: white;
+  border-radius: 15px;
+}
+.ft-lib .search {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 175px;
+  padding-left: 12px;
+  border: 1px solid #dfe6ef;
+  border-radius: 10px;
+  color: #63728b;
+}
+.ft-lib .search input {
+  width: 100%;
+  border: 0;
+  color: #233455;
+}
+.ft-lib .plain,
+.ft-lib nav button {
+  border: 0;
+  background: none;
+  padding: 7px 10px;
+}
+.ft-lib nav {
+  margin: 17px 0 12px;
+  gap: 4px;
+}
+.ft-lib nav button {
+  color: #687493;
+}
+.ft-lib nav .active,
+.ft-lib .pick {
+  background: #e1efff;
+  color: #125eaa;
+}
+.ft-lib .sp {
+  flex: 1;
+}
+.ft-lib .muted,
+.ft-lib small {
+  color: #66728c;
+  font-size: 13px;
+}
+.ft-lib .libtabs small {
+  color: inherit;
+}
+.ft-lib .libgrid {
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr));
+  gap: 16px;
+}
+.ft-lib article {
+  border-radius: 16px;
+  border: 1px solid #e6e3df;
+  background: white;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 10px #57462208;
+  cursor: pointer;
+  transition: 0.2s;
+  min-width: 0;
+}
+.ft-lib article:hover {
+  transform: translateY(-2px);
+  border-color: var(--line);
+  box-shadow: 0 6px 16px #57462212;
+}
+.ft-lib .libtop {
+  background: linear-gradient(110deg, var(--bg), white 140%);
+  padding: 9px 12px;
+  color: var(--fg);
+  font-weight: bold;
+  font-size: 14px;
+}
+.ft-lib .libtop button {
+  padding: 5px;
+}
+.ft-lib .gold {
+  color: #ac6200;
+}
+.ft-lib .gold svg {
+  fill: #ffc744;
+}
+.ft-lib .pinned {
+  color: #b43164;
+}
+.ft-lib .pinned svg {
+  fill: #ffb3c9;
+}
+.ft-lib .libbody {
+  padding: 15px 17px 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.ft-lib h3 {
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+.ft-lib .excerpt {
+  color: #596781;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+  min-height: 48px;
+}
+.ft-lib .tags {
+  margin: 13px 0;
+  gap: 6px;
+  min-height: 25px;
+}
+.ft-lib .tags button {
+  color: var(--fg);
+  background: var(--bg);
+  border: none;
+  padding: 3px 9px;
+  font-size: 12px;
+}
+.ft-lib footer {
+  border-top: 1px dashed #e5e6eb;
+  padding: 9px 0;
+  margin: 0 16px;
+}
+.ft-lib footer button,
+.ft-lib footer a {
+  color: var(--fg);
+  padding: 4px 7px;
+  border: 0;
+  font-size: 14px;
+}
+.ft-lib footer svg {
+  width: 16px;
+  height: 16px;
+}
+.ft-lib .cover {
+  width: 100%;
+  height: 124px;
+  object-fit: cover;
+}
+.ft-lib .logo {
+  height: 120px;
+  display: grid;
+  place-items: center;
+  font: 800 30px Georgia;
+  color: white;
+  background:
+    radial-gradient(circle at 85% 15%, #ffffff50 0 14%, transparent 14.5%),
+    radial-gradient(circle at 10% 95%, #ffffff30 0 24%, transparent 24.5%),
+    linear-gradient(125deg, var(--brand), #263961);
+}
+.ft-lib .liblist {
+  grid-template-columns: 1fr;
+}
+.ft-lib .liblist article {
+  display: grid;
+  grid-template-columns: 190px 1fr auto;
+  align-items: center;
+}
+.ft-lib .liblist .libtop {
+  height: 100%;
+}
+.ft-lib .liblist .libbody {
+  padding: 10px 16px;
+}
+.ft-lib .liblist footer {
+  border: none;
+}
+.ft-lib .liblist .cover,
+.ft-lib .liblist .logo,
+.ft-lib .liblist .tags {
+  display: none;
+}
+.ft-lib .liblist .excerpt {
+  min-height: 0;
+  -webkit-line-clamp: 1;
+}
+.ft-lib dialog {
+  border: 0;
+  border-radius: 19px;
+  padding: 22px;
+  width: min(580px, 94vw);
+  max-height: 90dvh;
+  color: inherit;
+}
+.ft-lib dialog::backdrop {
+  background: #16275060;
+}
+.ft-lib form {
+  display: grid;
+  gap: 12px;
+}
+.ft-lib label {
+  font-weight: bold;
+  display: grid;
+  gap: 5px;
+}
+.ft-lib label > * {
+  font-weight: 400;
+  width: 100%;
+}
+.ft-lib textarea {
+  resize: vertical;
+  min-height: 135px;
+}
+.ft-lib dialog .librow {
+  margin-bottom: 8px;
+}
+.ft-lib dialog img {
+  max-width: 100%;
+}
+.ft-lib dialog p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ft-lib #toast {
+  position: fixed;
+  left: 50%;
+  bottom: 30px;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: #24395a;
+  color: white;
+  z-index: 8;
+}
+.ft-lib #toast:empty {
+  display: none;
+}
+.ft-lib .danger {
+  color: #b22e4d;
+}
+.ft-lib .empty {
+  grid-column: 1/-1;
+  text-align: center;
+  padding: 50px;
+}
+.ft-lib .note {
+  background: #fff6cf;
+  padding: 14px;
+  margin: 12px 0;
+  border-radius: 12px;
+}
+@media (max-width: 1100px) {
+  .ft-lib main {
+    margin: 0;
+  }
+}
+@media (max-width: 800px) {
+  .ft-lib .libtabs {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 10px;
+  }
+  .ft-lib .libtabs button {
+    padding: 10px;
+    font-size: 15px;
+    gap: 6px;
+  }
+  .ft-lib .libtabs svg {
+    width: 29px;
+    height: 29px;
+  }
+  .ft-lib .search {
+    flex-basis: 100%;
+  }
+  .ft-lib .tools {
+    gap: 6px;
+    padding: 9px;
+  }
+  .ft-lib .tools button,
+  .ft-lib .tools select {
+    padding: 8px;
+    font-size: 14px;
+  }
+  .ft-lib .liblist article {
+    display: block;
+  }
+  .ft-lib .liblist footer {
+    border-top: 1px dashed #ddd;
+  }
+  .ft-lib header {
+    padding: 14px;
+    min-height: 98px;
+  }
+  .ft-lib header:after {
+    width: 44%;
+  }
+  .ft-lib header p {
+    font-size: 12px;
+    max-width: 56%;
+  }
+  .ft-lib h1 {
+    font-size: 22px;
+  }
+  .ft-lib nav button {
+    font-size: 14px;
+    padding: 6px;
+  }
+  .ft-lib nav {
+    gap: 1px;
+  }
+  .ft-lib nav button {
+    padding: 6px 4px;
+    gap: 3px;
+  }
+  .ft-lib nav .plain {
+    padding: 6px;
+  }
+  .ft-lib header:after {
+    background-position: 82% center;
+  }
+  @media (max-width: 370px) {
+    .ft-lib nav button:not(.plain) svg {
+      display: none;
+    }
+  }
+  .ft-lib .libgrid {
+    gap: 12px;
+  }
+  .ft-lib nav .muted {
+    display: none;
+  }
+}
+
+.ft-lib dialog {
+  margin: auto;
+  background: white;
+  overscroll-behavior: contain;
+}
+.ft-lib h1,
+.ft-lib h2,
+.ft-lib h3 {
+  font-weight: 800;
+}
+.ft-lib h2 {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.ft-lib .tools select {
+  max-width: 180px;
+}
+.ft-lib .libtop {
+  overflow-wrap: anywhere;
+}
+.ft-lib .libtop span:first-of-type {
+  max-width: 55%;
+}
+.ft-lib .librow input[type="checkbox"] {
+  width: auto;
+}
+.ft-lib .libgrid article {
+  padding: 0;
+}
+.ft-lib button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.ft-lib .notice {
+  color: #923e16;
+  padding: 8px;
+  background: #fff4df;
+  border-radius: 10px;
+}
+.ft-lib .fileview {
+  max-height: 280px;
+  object-fit: contain;
+}
+.ft-lib .libbody {
+  min-width: 0;
+}
+.ft-lib .liblist article {
+  grid-template-columns: 190px minmax(0, 1fr) auto;
+}
+.ft-lib .libgrid {
+  grid-auto-flow: row;
+}
+.ft-lib .libtabs button {
+  white-space: nowrap;
+}
+@media (max-width: 1220px) {
+  .ft-lib .libtabs button {
+    padding: 12px 8px;
+    font-size: 15px;
+    gap: 5px;
+  }
+}
+@media (max-width: 950px) {
+  .ft-lib .libtabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 10px;
+  }
+}
+@media (max-width: 400px) {
+  .ft-lib .libtabs button {
+    font-size: 14px;
+  }
+  .ft-lib .libtabs svg {
+    width: 24px;
+    height: 24px;
+    padding: 3px;
+  }
+  .ft-lib .tools select {
+    max-width: 96px;
+  }
+}
+.ft-lib {
+  --brand: #2ba48c;
+}
+.ft-lib .logo {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.ft-lib .note {
+  overflow-wrap: anywhere;
+}
+.ft-lib .libtop .sp {
+  max-width: none;
+}
+.ft-lib dialog button {
+  overflow-wrap: anywhere;
+}
+.ft-lib .libtabs button {
+  min-width: 0;
+}
+.ft-lib dialog form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ft-lib h1 svg {
+  display: inline-block;
+}
+.ft-lib .libbody .tags:empty {
+  display: none;
+}
+.ft-lib .libbody {
+  padding-bottom: 10px;
+}
+.ft-lib .libbody .tags {
+  margin-bottom: 0;
+}
+.ft-lib .libgrid .libtop {
+  flex-wrap: nowrap;
+}
+.ft-lib .libgrid .libtop span:first-child {
+  overflow-wrap: anywhere;
+}
