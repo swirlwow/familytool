@@ -2,7 +2,21 @@
 
 跨 AI 接續請先讀 [AGENTS.md](AGENTS.md) 及 [協作與接續說明](docs/AI_HANDOFF.md)。
 
-最新功能目前在 **`ui/settings-visual-pilot-20260925`** 分支，尚未合併到 `main`。正式站：[家庭工具](https://familytool.vercel.app)。
+從另一台電腦接續開發，請使用 **main**。此分支已納入正式版 16ca276 的四頁更新。正式站：[家庭工具](https://familytool.vercel.app)。
+
+## 換電腦開發
+
+安裝 Git、Node.js 24.x，登入有儲存庫權限的 GitHub 帳號。首次執行：
+
+~~~sh
+git clone -b main https://github.com/swirlwow/familytool.git
+cd familytool
+npm ci
+~~~
+
+將 config/familytool.env.example 複製成專案根目錄的 .env.local，從有權限的 Vercel 專案取得對應設定，填妥後執行 `npm run dev`。連到正式資料庫時，修改會影響正式資料。測試請使用隔離環境。
+
+已有 main 工作副本時，先保存本機變更，再執行 `git switch main` 和 `git pull --ff-only origin main`。換機前記得提交並推送希望接續的程式碼。私人帳單匯入檔和瀏覽器自訂回饋規則不隨 Git 同步。
 
 Google Drive 檔案同步已暫停；產品內的 Google 行事曆同步保留。本機檔案不自動刪除，秘密設定與私人資料不提交 GitHub。
 

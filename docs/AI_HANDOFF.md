@@ -28,7 +28,7 @@
 - 目前工作／發布分支：`ui/settings-visual-pilot-20260925`。
 - 正式站：<https://familytool.vercel.app>；行事曆 `/calendar`。
 - 本次跨日行程修正的前一個正式提交：`2283930ea39940470f40f716be46a0d3cdaf4b26`。
-- `main` 尚未與此分支合併；切勿只下載預設分支就認為是最新正式功能。不要自行合併或改分支策略。
+- main 已同步至正式版 16ca276 的程式碼，換機可從 main 開始。信用卡帳務及回饋、股票、便條紙已發布。279 項測試通過，正式登入後未驗收。後續請先核對 GitHub 和 Vercel，兩者可能不同步。
 - 最新提交請用 `git log -1`、GitHub 分支頁與 Vercel deployment 的 commit SHA 核對，避免將文件內的歷史基準視為最新版本。
 - Vercel 專案名稱 `familytool`，專案 ID `prj_xcywwhOe54iM2M80v5Sg6rNP6SJR`；請勿部署到獨立的值班休假專案。
 
