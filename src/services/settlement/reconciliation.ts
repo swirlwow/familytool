@@ -1,3 +1,4 @@
+import { allocations,posted } from "@/lib/settlementAllocations";
 import { readAllPages } from '@/lib/read-all-pages';
 import { supabase } from "@/lib/supabaseClient";
 import {
@@ -49,7 +50,7 @@ export async function getSettlementReconciliation(params: {
     readAllPages((from,to)=>createSettlementQuery().order('id').range(from,to),row=>String(row.id)).then(data=>({data,error:null as {message:string}|null})),
     readAllPages((from,to)=>supabase
       .from("settlement_items")
-      .select("id, settlement_id, split_id, amount, created_at",{count:'exact'}).eq("workspace_id", workspace_id).order('id').range(from,to),row=>String(row.id)).then(data=>({data,error:null as {message:string}|null})),
+      .select("id, settlement_id, split_id, amount, created_at, settlements!inner(id,note)",{count:'exact'}).eq("workspace_id", workspace_id).order('id').range(from,to),row=>String(row.id)).then(data=>({data,error:null as {message:string}|null})),
     readAllPages((from,to)=>supabase
       .from("ledger_splits")
       .select(
@@ -82,7 +83,7 @@ export async function getSettlementReconciliation(params: {
   const settlements = (settlementResult.data || []).filter(
     (row: any) => !String(row.note || "").startsWith("[DRAFT]")
   ) as any[];
-  const allItems = (itemResult.data || []) as any[];
+  const allItems = (itemResult.data || []).filter(posted) as any[];
   const allSplits = (splitResult.data || []) as any[];
   const selectedSettlementIds = new Set(settlements.map((row) => String(row.id)));
   const selectedItems = allItems.filter((item) =>
@@ -101,14 +102,10 @@ export async function getSettlementReconciliation(params: {
   const settlementMap = new Map(settlements.map((row) => [String(row.id), row]));
   const splitMap = new Map(allSplits.map((row) => [String(row.id), row]));
 
-  const allocatedBySplit = new Map<string, number>();
+  const allocatedBySplit = allocations(allItems).bySplit;
   const itemCountBySplit = new Map<string, number>();
   for (const item of allItems) {
     const splitId = String(item.split_id || "");
-    allocatedBySplit.set(
-      splitId,
-      round2((allocatedBySplit.get(splitId) || 0) + n(item.amount))
-    );
     itemCountBySplit.set(splitId, (itemCountBySplit.get(splitId) || 0) + 1);
   }
 

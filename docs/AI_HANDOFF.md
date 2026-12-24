@@ -117,3 +117,6 @@ node node_modules/vite/bin/vite.js --config tools/ui-preview/vite.config.mjs
 
 ## 我的資料庫（2026-12-25）
 /library 提供四個資料夾，首頁及生活工具有入口。Supabase life 已套用 library_entries（依 auth.uid() 限制，revision 避免覆蓋）。便條轉存只複製標題、內容和歸屬，附件留在原便條。收藏的分享圖片由 /api/library/cover 驗證公開位址後產生縮圖，無圖可手動上傳。每筆一個 1 MB 內圖片或 PDF。未擴充原有備份工具。284 測試與建置通過，隔離瀏覽器測試 390/1420，未使用正式帳號寫入驗收。本次 main 與發布分支同步，部署結果請查 Vercel 正式別名。
+
+## 2026-12-25 跨年權益與帳務修正
+Richart、Chill 2.0、CUBE、大戶等依個別期限管理，查詢頁自動檢查 30 日內到期項目，未核實的 momo 店外不延長。新增記帳、付款與結清在表單內防重試。life 已套用 bill_ledger_sync 與 personal_backup，未回填原資料。關聯帳單的付款改刪會同步狀態。個人資料備份 v4 含本人 library_entries 與 card_books，仍驗證 v2/v3。網址與封面跨資料夾保留。逐筆結清依 settlement_items，未分配款另列並抵淨額，不改歷史分配。290 測試、隔離 PostgreSQL、桌機和手機、建置與正式依賴 audit 通過。沒有以正式登入身分寫入或下載私人備份。發布後請核對 Vercel 與 GitHub main。

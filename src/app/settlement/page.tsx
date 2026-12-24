@@ -1,4 +1,5 @@
 "use client";
+import { FinanceSubmission } from "@/lib/finance-submission";
 import "./settlement-colors.css";
 
 import { useEffect, useMemo, useState } from "react";
@@ -81,6 +82,7 @@ function safeJsonParse(text: string) {
 }
 
 export default function SettlementPage() {
+  const [writes] = useState(() => new FinanceSubmission());
   const { toast } = useToast();
 
   const from = "2000-01-01";
@@ -122,7 +124,7 @@ export default function SettlementPage() {
     remaining_amount: 0,
   });
   const [diagnostics, setDiagnostics] = useState({
-    overallocated_split_count: 0,
+    unassigned_amount: 0, overallocated_split_count: 0,
     overallocated_amount: 0,
   });
 
@@ -211,6 +213,7 @@ export default function SettlementPage() {
         remaining_amount: Number(j?.totals?.remaining_amount || 0),
       });
       setDiagnostics({
+        unassigned_amount:Number(j?.diagnostics?.unassigned_amount||0),
         overallocated_split_count: Number(j?.diagnostics?.overallocated_split_count || 0),
         overallocated_amount: Number(j?.diagnostics?.overallocated_amount || 0),
       });
@@ -229,7 +232,7 @@ export default function SettlementPage() {
       setSuggestions([]);
       setPreSettlementSuggestions([]);
       setTotals({ split_amount: 0, pre_settlement_amount: 0, settled_amount: 0, remaining_amount: 0 });
-      setDiagnostics({ overallocated_split_count: 0, overallocated_amount: 0 });
+      setDiagnostics({ unassigned_amount: 0, overallocated_split_count: 0, overallocated_amount: 0 });
       setSettleInput({});
     } finally {
       setLoading(false);
@@ -238,7 +241,7 @@ export default function SettlementPage() {
 
   useEffect(() => {
     loadPayers();
-     
+
   }, []);
 
   useEffect(() => {
@@ -276,7 +279,8 @@ export default function SettlementPage() {
       showError("還款失敗", { error: `還款金額不可超過 $${sug.amount.toLocaleString()}` });
       return false;
     }
-    
+
+    const attempt=writes.start(); if(!attempt)return false;
     setLoading(true);
     try {
       const payload = {
@@ -287,20 +291,21 @@ export default function SettlementPage() {
         creditor_id: sug.creditor_id,
         amount: amt,
         note: `跨月累計至 ${to} 整筆還款結清`,
-        request_key: crypto.randomUUID(),
+
       };
       const res = await fetch("/api/settlement", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: attempt.body(payload),
       });
-      
+
       const j = await fetchJson(res);
       if (!j.ok) {
         showError("還款失敗", j.data);
         return false;
       }
-      
+
+      attempt.committed();
       showOk("還款成功", `${debtor} 已成功還款給 ${creditor}：$${amt}`);
       await loadSettlement();
       return true;
@@ -308,6 +313,7 @@ export default function SettlementPage() {
       showError("還款失敗", error);
       return false;
     } finally {
+      attempt.finish();
       setLoading(false);
     }
   }
@@ -322,7 +328,7 @@ export default function SettlementPage() {
     const actionKey = `settle:${line.split_id}`;
 
     openConfirm({
-      title: "確認結清",
+      title: diagnostics.unassigned_amount>0?"有未連結的還款，請先核對淨額再結清":"確認結清",
       description:
         `${nameOf(line.debtor_id)} → ${nameOf(line.creditor_id)}：${amt}\n` +
         `（split：${line.split_amount}，待結清：${line.remaining_amount}）`,
@@ -332,6 +338,7 @@ export default function SettlementPage() {
       actionKey,
       onConfirm: async () => {
         if (busy[actionKey]) return;
+        const attempt=writes.start(); if(!attempt)return;
 
         setBusy((p) => ({ ...p, [actionKey]: true }));
         try {
@@ -342,23 +349,25 @@ export default function SettlementPage() {
             split_id: line.split_id,
             amount: amt,
             note: `跨月累計至 ${to} split 結清`,
-            request_key: crypto.randomUUID(),
+
           };
 
           const res = await fetch(`/api/settlement/${line.split_id}/items`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
+            body: attempt.body(payload),
           });
 
           const j = await fetchJson(res);
           if (!j.ok) return showError("結清失敗", j.data);
 
+          attempt.committed();
           showOk("結清成功", `${nameOf(line.debtor_id)} → ${nameOf(line.creditor_id)}：${amt}`);
           await loadSettlement();
         } catch (e: any) {
           showError("結清失敗", { error: e.message });
         } finally {
+          attempt.finish();
           setBusy((p) => ({ ...p, [actionKey]: false }));
         }
       },
@@ -591,6 +600,7 @@ export default function SettlementPage() {
           </div>
         </div>
 
+        {diagnostics.unassigned_amount>0&&<p role="status" className="rounded-xl bg-amber-50 p-3 text-amber-900">已有 {diagnostics.unassigned_amount.toLocaleString()} 元還款計入淨額，但未連結個別明細。請依淨額核對後再結清，避免重複付款。</p>}
         {diagnostics.overallocated_split_count > 0 && (
           <div className="alert border border-rose-200 bg-rose-50 text-rose-900 rounded-2xl">
             <AlertTriangle className="w-5 h-5 text-rose-600" />

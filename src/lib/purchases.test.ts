@@ -25,13 +25,13 @@ describe("purchase history",()=>{
   expect(filterPurchases(rows,"","2026-09-01","","")).toHaveLength(1);
   expect(rows[0].id).toBe("a");
  });
- it("requires purchases in v3 and accepts intact old v2 backups",async()=>{
+ it("requires purchases in v4 and accepts intact old v2 backups",async()=>{
   const tables=Object.fromEntries(BACKUP_TABLES.family.map(t=>[t,[]]));
-  const next=await makeBackup("family","w",tables);expect(next.version).toBe(3);
+  const next=await makeBackup("family","w",tables);expect(next.version).toBe(4);
   expect(await verifyBackup(next,"family")).toEqual(next);
   const broken=structuredClone(next);delete broken.tables.shopping_purchases;
   await expect(verifyBackup(broken,"family")).rejects.toThrow();
-  const old=structuredClone(next);old.version=2;delete old.tables.shopping_purchases;delete old.counts.shopping_purchases;delete old.checksums.shopping_purchases;
+  const old=structuredClone(next);old.version=2;for(const k of ["library_entries","card_books"]){delete old.tables[k];delete old.counts[k];delete old.checksums[k]}delete old.tables.shopping_purchases;delete old.counts.shopping_purchases;delete old.checksums.shopping_purchases;
   expect(await verifyBackup(old,"family")).toEqual(old);
   old.tables.ledger_entries=[{id:"edited"}];await expect(verifyBackup(old,"family")).rejects.toThrow();
  });

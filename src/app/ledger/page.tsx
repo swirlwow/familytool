@@ -1,5 +1,6 @@
 // src/app/ledger/page.tsx
 "use client";
+import { FinanceSubmission } from "@/lib/finance-submission";
 import "./ledger-entry-ui.css";
 
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -102,7 +103,7 @@ function SwipeableRow({ children, onEdit, onDelete }: { children: React.ReactNod
       // 增加邊界阻力 (Friction)
       if (newX > 80) newX = 80 + (newX - 80) * 0.2;
       if (newX < -80) newX = -80 + (newX + 80) * 0.2;
-      
+
       if (rowRef.current) {
         rowRef.current.style.transform = `translateX(${newX}px)`;
       }
@@ -122,7 +123,7 @@ function SwipeableRow({ children, onEdit, onDelete }: { children: React.ReactNod
       }
       return;
     }
-    
+
     const dx = e.changedTouches[0].clientX - (startX.current || 0);
     const finalX = currentX.current + dx;
 
@@ -142,7 +143,7 @@ function SwipeableRow({ children, onEdit, onDelete }: { children: React.ReactNod
         if (rowRef.current) rowRef.current.style.transition = '';
       }, 200);
     }
-    
+
     startX.current = null;
     startY.current = null;
     isSwiping.current = false;
@@ -160,7 +161,7 @@ function SwipeableRow({ children, onEdit, onDelete }: { children: React.ReactNod
         <Edit3 className="w-5 h-5 mb-1" />
         <span className="text-[10px] font-bold tracking-widest">編輯</span>
       </button>
-      
+
       {/* 右側背景 (向左滑出現) - 刪除 */}
       <button
         type="button"
@@ -171,7 +172,7 @@ function SwipeableRow({ children, onEdit, onDelete }: { children: React.ReactNod
         <Trash2 className="w-5 h-5 mb-1" />
         <span className="text-[10px] font-bold tracking-widest">刪除</span>
       </button>
-      
+
       {/* 主體內容 */}
       <div 
         ref={rowRef}
@@ -188,6 +189,8 @@ function SwipeableRow({ children, onEdit, onDelete }: { children: React.ReactNod
 // ==========================================
 
 export default function LedgerPage() {
+  const [writes] = useState(() => new FinanceSubmission());
+  const [posting,setPosting] = useState(false);
   const [ym, setYm] = useState(ymNow());
 
   const workspaceId: string = WORKSPACE_ID ?? "";
@@ -339,11 +342,13 @@ export default function LedgerPage() {
       }
     }
 
+    const attempt=writes.start(); if(!attempt)return;
+    setPosting(true);
     try {
       const res = await fetch("/api/ledger", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: attempt.body({
           workspace_id: WORKSPACE_ID,
           entry_date: entryDate,
           type,
@@ -355,11 +360,12 @@ export default function LedgerPage() {
           note: note || null,
           payer_id: payerId || null,
           splits: useSplit ? splits : [],
-          request_key: crypto.randomUUID(),
+
         }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(getErrorMessage(json, "新增失敗"));
+      attempt.committed();
       setAmount("");
       setNote("");
       setMerchant("");
@@ -370,7 +376,7 @@ export default function LedgerPage() {
       toast({ title: "記帳已新增", description: `${type === "expense" ? "支出" : "收入"} $${numAmount.toLocaleString()}` });
     } catch (error: unknown) {
       toast({ variant: "destructive", title: "記帳新增失敗", description: getErrorMessage(error, "請稍後再試") });
-    }
+    } finally {attempt.finish();setPosting(false)}
   }
 
   async function confirmDelete() {
@@ -419,6 +425,7 @@ export default function LedgerPage() {
 
   async function submitEdit() {
     if (!editing) return;
+    if(editing.bill_instance_id && editForm.type!=="expense"){toast({variant:"destructive",title:"帳單付款只能記為支出"});return;}
 
     if (editForm.useSplit) {
       const check = validateSplits({
@@ -433,6 +440,7 @@ export default function LedgerPage() {
       }
     }
 
+    if(editing.bill_instance_id && !window.confirm("這筆支出連結帳單。儲存後將同步更新帳單已繳金額與狀態，確定修改？")) return;
     const res = await fetch("/api/ledger", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -487,7 +495,7 @@ export default function LedgerPage() {
   return (
     <main className="app-page everyday-pilot ledger-pilot">
       <div className="app-page-inner max-w-6xl">
-        
+
         <LedgerTabs active="ledger" />
 
         {/* Stats */}
@@ -534,7 +542,7 @@ export default function LedgerPage() {
 
           <div className={`${showEntryForm ? "block" : "hidden"} space-y-4 border-t border-slate-200 p-4 sm:p-5 md:block`}>
             <div className="ledger-entry-fields grid grid-cols-1 md:grid-cols-4 gap-x-3 gap-y-4 sm:gap-5 items-start [&>div]:min-w-0 max-md:[&>div]:col-span-full">
-              
+
               <div className="col-span-1 sm:col-span-1 md:col-span-1">
                 <label className="label py-0.5 sm:py-1 mb-0.5 sm:mb-0">
                   <span className="label-text font-bold text-slate-400 text-[11px] sm:text-xs uppercase">日期</span>
@@ -765,7 +773,7 @@ export default function LedgerPage() {
               <div className="col-span-2 sm:col-span-1 md:col-span-4 flex justify-end mt-2 md:mt-2">
                 <button
                   className="btn bg-sky-600 hover:bg-sky-700 text-white rounded-xl sm:rounded-2xl w-full sm:w-auto px-10 font-black shadow-md shadow-sky-200/50"
-                  onClick={submitNew}
+                  disabled={posting} onClick={submitNew}
                 >
                   確認新增
                 </button>
@@ -798,7 +806,7 @@ export default function LedgerPage() {
                   // 🚀 套用我們全新撰寫的 SwipeableRow
                   <SwipeableRow key={r.id} onEdit={() => openEdit(r)} onDelete={() => setPendingDelete(r)}>
                     <div className="group relative px-4 py-3 md:px-8 md:py-5 hover:bg-slate-50 transition-colors">
-                      
+
                       {/* 💻 電腦版：固定顯示的操作按鈕 (手機版透過 SwipeableRow 隱藏) */}
                       <div className="ledger-row-actions absolute right-3 top-3.5 sm:top-4 hidden sm:flex flex-row gap-2">
                         <button
@@ -1186,7 +1194,7 @@ export default function LedgerPage() {
         title="刪除這筆記帳？"
         description={
           pendingDelete
-            ? `${pendingDelete.entry_date}　${pendingDelete.type === "expense" ? "支出" : "收入"} $${Number(pendingDelete.amount).toLocaleString()}\n刪除後無法復原。`
+            ? `${pendingDelete.entry_date}　${pendingDelete.type === "expense" ? "支出" : "收入"} $${Number(pendingDelete.amount).toLocaleString()}\n${pendingDelete.bill_instance_id?"刪除後將同步扣回帳單已繳金額並更新狀態。":""}刪除後無法復原。`
             : undefined
         }
         confirmLabel="刪除"

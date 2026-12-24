@@ -1,5 +1,6 @@
 // src/app/bills/page.tsx
 "use client";
+import { FinanceSubmission } from "@/lib/finance-submission";
 import "./bills-colors.css";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -74,6 +75,8 @@ function statusLabel(status: string) {
 }
 
 export default function BillsPage() {
+  const [writes] = useState(() => new FinanceSubmission());
+  const [posting,setPosting] = useState(false);
   const merchants = useLedgerMerchants(WORKSPACE_ID || "");
   const [view, setView] = useState<"bills" | "templates">("bills");
 
@@ -372,32 +375,42 @@ export default function BillsPage() {
       }
     }
 
-    const res = await fetch("/api/bills", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "pay_to_ledger",
-        workspace_id: WORKSPACE_ID,
-        bill_instance_id: paying.id,
-        entry_date: payForm.entry_date,
-        pay_amount: amt,
-        payer_id: payForm.payer_id,
-        pay_method: payForm.pay_method || null,
-        merchant: payForm.merchant || null,
-        note: payForm.note || null,
-        category_id: payForm.category_id || null,
-        splits: payForm.useSplit ? payForm.splits : [],
-        request_key: crypto.randomUUID(),
-      }),
-    });
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      toast({ variant: "destructive", title: "付款寫入記帳失敗", description: getErrorMessage(j, "請稍後再試") });
-      return;
+    const attempt=writes.start(); if(!attempt)return;
+    setPosting(true);
+    try {
+      const res = await fetch("/api/bills", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: attempt.body({
+          action: "pay_to_ledger",
+          workspace_id: WORKSPACE_ID,
+          bill_instance_id: paying.id,
+          entry_date: payForm.entry_date,
+          pay_amount: amt,
+          payer_id: payForm.payer_id,
+          pay_method: payForm.pay_method || null,
+          merchant: payForm.merchant || null,
+          note: payForm.note || null,
+          category_id: payForm.category_id || null,
+          splits: payForm.useSplit ? payForm.splits : [],
+
+        }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast({ variant: "destructive", title: "付款寫入記帳失敗", description: getErrorMessage(j, "請稍後再試") });
+        return;
+      }
+      attempt.committed();
+      setPaying(null);
+      await loadBills();
+      toast({ title: "付款已寫入記帳", description: "帳單已付金額與狀態已同步更新" });
+    } catch (error) {
+      toast({variant:"destructive", title:"付款結果未確認",description:getErrorMessage(error,"請先重新查詢帳單")});
+    } finally {
+      attempt.finish();
+      setPosting(false);
     }
-    setPaying(null);
-    await loadBills();
-    toast({ title: "付款已寫入記帳", description: "帳單已付金額與狀態已同步更新" });
   }
 
   const summary = useMemo(() => {
@@ -756,7 +769,7 @@ export default function BillsPage() {
 
               <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:px-6">
                 <button className="btn btn-ghost font-bold text-slate-400" onClick={() => setPaying(null)}>取消</button>
-                <button className="btn rounded-lg border-none bg-rose-500 px-6 font-black text-white hover:bg-rose-600" onClick={payToLedger}>確認付款</button>
+                <button className="btn rounded-lg border-none bg-rose-500 px-6 font-black text-white hover:bg-rose-600" disabled={posting} onClick={payToLedger}>確認付款</button>
               </div>
             </div>
           </AppModal>

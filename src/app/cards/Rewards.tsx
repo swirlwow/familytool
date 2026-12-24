@@ -1,6 +1,6 @@
 "use client";
-import {useMemo,useState} from "react";
-import {cards,catalog,compare,defaults,norm,own,verified,type Options,type Shop,type Card} from "./rewardRules";
+import {useMemo,useState,useEffect} from "react";
+import {cards,catalog,compare,defaults,norm,own,dueRules,verified,type Options,type Shop,type Card} from "./rewardRules";
 import type {Bill} from "./model";
 
 type Custom={from:string,to:string,rate:number,plan:string,pay:string,limit:number|null,note:string,unit:string,disabled:boolean};
@@ -33,7 +33,11 @@ export default function Rewards({rows,start,owner,onBack}:{rows:Bill[],start:Who
  const [category,setCategory]=useState("");
  const [shop,setShop]=useState(catalog[1]);
  const [amount,setAmount]=useState("100");
- const [day,setDay]=useState(localDay);
+ const [today,setToday]=useState(localDay);
+ const [dateOverride,setDay]=useState("");
+ const day=dateOverride||today;
+ useEffect(()=>{const tick=()=>setToday(localDay());const timer=setInterval(tick,60000);window.addEventListener("focus",tick);return ()=>{clearInterval(timer);window.removeEventListener("focus",tick)}},[]);
+ const reminders=dueRules(who,today);
  const [managing,setManaging]=useState(false);
  const [selected,setSelected]=useState<Card>("ts");
  const [notice,setNotice]=useState("");
@@ -146,6 +150,10 @@ export default function Rewards({rows,start,owner,onBack}:{rows:Bill[],start:Who
  <header><h1><Mark icon="gift"/>消費回饋查詢</h1><button onClick={()=>onBack(who)}>回信用卡管理</button></header>
  {tabs}
  <div className="rwbox">
+ {reminders.length>0&&<details style={{background:"#fff5df",color:"#814308",padding:10,borderRadius:10}}>
+ <summary>銀行權益提醒 · {reminders.length} 項已到期或將在 30 天內到期</summary>
+ {reminders.map(x=><p key={x.label}><a href={cards[x.id][3]} target="_blank" rel="noreferrer">{x.label}</a>　{x.end} {x.end<today?"已到期，暫停試算":"到期"}</p>)}
+ <p>依臺灣日期自動檢查期限。自訂規則依個別期間生效。</p></details>}
  <form className="rwsearch" onSubmit={e=>{e.preventDefault();if(matches.length)choose(matches[0])}}>
  <label><Mark icon="search"/>商家或付款工具<input type="search" placeholder="搜尋全家、蝦皮、LINE Pay…" value={query} onChange={e=>{setQuery(e.target.value);setCategory("");setDirectory(false)}}/></label>
  <label>消費金額（元）<input type="number" min="1" max="99999999" value={amount} onChange={e=>setAmount(e.target.value)}/></label>
@@ -209,6 +217,6 @@ export default function Rewards({rows,start,owner,onBack}:{rows:Bill[],start:Who
 
  </div>})}
  </>}
- <p>規則整理於 {verified}。依單筆估值排序，各銀行點數用途不同，未換算現金價值。未含領券、限量登錄、海外手續費及未確認優惠。到期後暫停推薦。</p>
+ <p>規則自 {verified} 起適用，2026-12-25 複核。依單筆估值排序，各銀行點數用途不同，未換算現金價值。未含領券、限量登錄、海外手續費及未確認優惠。到期後暫停推薦。</p>
  </section>
 }

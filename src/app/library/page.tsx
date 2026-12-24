@@ -246,8 +246,9 @@ export default function Page() {
   }
   async function save(e: FormEvent) {
     e.preventDefault();
-    const url = draft.folder === 3 ? website(draft.url || "") : null;
-    if (draft.folder === 3 && !url) return setError("請填寫有效的網站網址。");
+    const url = website(draft.url || "");
+    if (!draft.url?.trim() && draft.folder!==3 && rows.find(r=>r.id===draft.id)?.url && !confirm("確定移除原有網址及網站封面？")) return;
+    if ((draft.folder === 3 || draft.url?.trim()) && !url) return setError("請填寫有效的網站網址。");
     if (!draft.title.trim() || (draft.folder === 2 && !draft.body.trim()))
       return setError("請確認標題及提示詞內容。");
     await run(async () => {
@@ -270,7 +271,7 @@ export default function Page() {
         url,
         source_note,
         filename,
-        cover: folder === 3 || filename ? cover : null,
+        cover,
         ...(attachment !== undefined ? { attachment } : {}),
       });
       open("");
@@ -296,14 +297,12 @@ export default function Page() {
       ),
     ).map((x) => <option key={x}>{x}</option>);
   const link = (r: Entry) =>
-    r.folder === 2 ? (
+    <> {r.folder === 2 && (
       <button onClick={() => copy(r)}>
         <Copy />
         複製提示詞
       </button>
-    ) : (
-      <Site r={r} />
-    );
+     )} <Site r={r} /></>;
   const alertBox = error ? (
     <p role="alert" className="notice">
       {error}
@@ -629,12 +628,12 @@ export default function Page() {
                     ))}
                   </select>
                 </label>
-                {draft.folder === 3 && (
+                {(draft.folder === 3 || draft.url != null) && (
                   <>
                     <label>
                       網站網址
                       <input
-                        required
+                        required={draft.folder===3}
                         placeholder="https://"
                         value={draft.url || ""}
                         onChange={(e) => {

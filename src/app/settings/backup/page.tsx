@@ -42,7 +42,7 @@ export default function BackupPage() {
   return (
     <main className="app-page backup-ui relative" aria-label="資料備份">
       <div className="app-page-inner backup-layout">
-        <p className="backup-notice">下載前自動驗證資料表筆數與校驗碼。不含登入密碼、平台金鑰及外部附件；檔案含私人資料，請妥善保存。還原請先在隔離環境驗證。</p>
+        <p className="backup-notice">包含目前登入者的「我的資料庫」（含封面與已上傳附件）、信用卡帳單及繳款。下載前驗證筆數與校驗碼。不含瀏覽器自訂回饋規則、登入密碼、平台金鑰及外部附件；檔案含私人資料，請妥善保存。還原請先在隔離環境驗證。</p>
         {/* 備份說明卡片 */}
         <div className="backup-card card bg-white border overflow-hidden">
           <div className="backup-card-inner">

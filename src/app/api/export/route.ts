@@ -6,7 +6,7 @@ export const maxDuration=60;
 export async function GET(request:Request) {
   try {
     const workspaceId=await assertWorkspaceAccess(new URL(request.url).searchParams.get('workspace_id')||'');
-    const {data,error}=await supabase.rpc('export_family_backup',{p_workspace_id:workspaceId});
+    const {data,error}=await supabase.rpc('export_family_backup_v4',{p_workspace_id:workspaceId});
     if(error||!data) throw new Error('BACKUP_READ_FAILED');
     return await backupResponse('family',workspaceId,data);
   } catch(error) {

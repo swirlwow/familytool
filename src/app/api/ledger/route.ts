@@ -1,3 +1,4 @@
+import { allocations } from "@/lib/settlementAllocations";
 import { readAllPages } from '@/lib/read-all-pages';
 import { NextResponse } from "next/server";
 import { apiError, apiInternalError, apiOperationError } from "@/lib/api/http";
@@ -57,24 +58,18 @@ export async function GET(req: Request) {
         .map((split: any) => split.id)
     );
 
-    const allocatedBySplit = new Map<string, number>();
+    let allocatedBySplit = new Map<string, number>();
     if (splitIds.length > 0) {
       const { data: items, error: itemError } = await readAllPages((start,end)=>supabase
         .from("settlement_items")
-        .select("id, split_id, amount",{count:'exact'}).eq("workspace_id", workspace_id)
+        .select("id, split_id, amount, settlements!inner(id,note)",{count:'exact'}).eq("workspace_id", workspace_id)
         .order("id").range(start,end),row=>String(row.id)).then(data=>({data,error:null}));
 
       if (itemError) {
         return apiInternalError(itemError, { context: "Load settlement allocations", data: [] });
       }
 
-      for (const item of items || []) {
-        const splitId = String((item as any).split_id || "");
-        allocatedBySplit.set(
-          splitId,
-          (allocatedBySplit.get(splitId) || 0) + Number((item as any).amount || 0)
-        );
-      }
+      allocatedBySplit = allocations(items || []).bySplit;
     }
 
     const enriched = entries.map((entry) => {
@@ -142,6 +137,7 @@ export async function POST(req: Request) {
     if (!workspace_id) return apiError("缺少 workspace_id");
     if (!entry_date) return apiError("缺少 entry_date");
     if (!type || (type !== "expense" && type !== "income")) return apiError("type 必須為 expense/income");
+    if (bill_instance_id) return apiError("帳單付款請使用帳單管理。");
     const amt = Number(amount);
     if (!amt || amt <= 0) return apiError("amount 必須大於 0");
 
@@ -188,6 +184,7 @@ export async function POST(req: Request) {
       }
     );
 
+    if (rpcError?.message?.includes("linked bill") || rpcError?.message?.includes("linked payment")) return apiError("帳單金額不符、付款超額或關聯異常，未變更資料。請重新查詢帳單。");
     if (rpcError) return apiOperationError(rpcError, { context: "Create ledger entry" });
     return NextResponse.json({ success: true, id: entryId });
   } catch (error) {
@@ -261,6 +258,7 @@ export async function PATCH(req: Request) {
       ...(hasContent ? { p_consumption_content: body.consumption_content || null } : {}),
     });
 
+    if (rpcError?.message?.includes("linked bill") || rpcError?.message?.includes("linked payment")) return apiError("帳單金額不符、付款超額或關聯異常，未變更資料。請重新查詢帳單。");
     if (rpcError) return apiOperationError(rpcError, { context: "Update ledger entry" });
     return NextResponse.json({ success: true });
   } catch (error) {
@@ -280,6 +278,7 @@ export async function DELETE(req: Request) {
       p_workspace_id: workspace_id,
       p_entry_id: id,
     });
+    if (rpcError?.message?.includes("linked bill") || rpcError?.message?.includes("linked payment")) return apiError("帳單金額不符、付款超額或關聯異常，未變更資料。請重新查詢帳單。");
     if (rpcError) return apiOperationError(rpcError, { context: "Delete ledger entry" });
     return NextResponse.json({ success: true });
   } catch (error) {
