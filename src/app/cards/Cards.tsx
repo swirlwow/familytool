@@ -93,7 +93,7 @@ export default function Cards({initial,save,husbandCards=[],owner="local"}:{owne
  const blank:Bill={holder:view,month,name:"",total:0,minimum:null,due:"",fee:null,future:null,interest:null,description:"",payments:[],items:[]};
  if(rewards)return <Rewards rows={rows} owner={owner} start={view} onBack={h=>{setView(h);location.hash="cards"}}/>;
  return <section className="ccbook">
- <header><h1><svg width="24" height="24" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h5"/></svg>信用卡帳務管理</h1><button onClick={()=>{location.hash="rewards"}}>消費回饋查詢</button><input aria-label="帳單月份" type="month" value={month} onChange={e=>setMonth(e.target.value)}/>
+ <header><h1><svg width="24" height="24" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h5"/></svg>信用卡管理</h1><button onClick={()=>{location.hash="rewards"}}>消費回饋查詢</button><input aria-label="帳單月份" type="month" value={month} onChange={e=>setMonth(e.target.value)}/>
  <button disabled={busy} className="primary" onClick={()=>open({b:blank,kind:"bill"})}>＋ 新增帳單</button></header>
  <nav className="ccviews" aria-label="持卡人">{(Object.keys(views) as View[]).map(v=>
  <button key={v} aria-pressed={view===v} onClick={()=>{setView(v);setError("")}}>{views[v]}</button>)}</nav>

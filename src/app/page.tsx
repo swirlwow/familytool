@@ -11,7 +11,7 @@ const groups = [
     { name: "記帳本", desc: "日常收支與拆帳", href: "/ledger", icon: Wallet, color: "blue" },
     { name: "財務儀表板", desc: "收支統計與明細匯出", href: "/ledger/dashboard", icon: LayoutDashboard, color: "teal" },
     { name: "拆帳管理", desc: "代墊款計算與批次結清", href: "/settlement", icon: Calculator, color: "orange" },
-    { name: "信用卡帳務管理", href: "/cards", icon: CreditCard, desc: "帳單與繳款紀錄", color: "teal" },
+    { name: "信用卡管理", href: "/cards", icon: CreditCard, desc: "帳單與繳款紀錄", color: "teal" },
     { name: "消費回饋查詢", href: "/cards#rewards", icon: BadgePercent, desc: "比較回饋方案與付款方式", color: "orange" },
     { name: "帳單管理", desc: "水電信貸等固定支出", href: "/bills", icon: Receipt, color: "blue" },
   ] },

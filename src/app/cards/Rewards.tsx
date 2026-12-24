@@ -143,7 +143,7 @@ export default function Rewards({rows,start,owner,onBack}:{rows:Bill[],start:Who
    </div></section>
  }
  return <section className="ccbook rw">
- <header><h1><Mark icon="gift"/>消費回饋查詢</h1><button onClick={()=>onBack(who)}>回信用卡帳務</button></header>
+ <header><h1><Mark icon="gift"/>消費回饋查詢</h1><button onClick={()=>onBack(who)}>回信用卡管理</button></header>
  {tabs}
  <div className="rwbox">
  <form className="rwsearch" onSubmit={e=>{e.preventDefault();if(matches.length)choose(matches[0])}}>

@@ -35,7 +35,7 @@ const NAV_GROUPS = [
     items: [
       { name: "記帳管理", href: "/ledger", icon: LayoutDashboard },
       { name: "拆帳管理", href: "/settlement", icon: Calculator },
-      { name: "信用卡帳務管理", href: "/cards", icon: CreditCard },
+      { name: "信用卡管理", href: "/cards", icon: CreditCard },
       { name: "帳單管理", href: "/bills", icon: Receipt },
       { name: "記帳設定", href: "/settings/categories", icon: Tags },
       { name: "資料備份", href: "/settings/backup", icon: DatabaseBackup },
