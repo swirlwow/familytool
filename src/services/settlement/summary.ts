@@ -1,3 +1,4 @@
+import { creditSummary } from "@/lib/prepaid";
 import { allocations, posted, reconcileBalances } from "@/lib/settlementAllocations";
 // src/services/settlement/summary.ts
 import {
@@ -19,6 +20,7 @@ import {
 
 type SettlementHeader = SettlementRow & {
   id:string;
+  carries_credit?:boolean;
   note?: string | null;
   settled_date?: string | null;
   created_at?: string | null;
@@ -50,9 +52,10 @@ async function loadSplitLines(params: {
       if (creditor_id === debtor_id) return null;
       if (split_amount <= 0) return null;
 
-      return { split_id, entry_id, entry_date, creditor_id, debtor_id, split_amount };
+      return { label: [e.merchant,e.consumption_content?.replace(/^Bill payment: /,"")].filter(Boolean).join(" · "), split_id, entry_id, entry_date, creditor_id, debtor_id, split_amount };
     })
     .filter(Boolean) as Array<{
+    label:string;
     split_id: string;
     entry_id: string;
     entry_date: string;
@@ -67,6 +70,7 @@ async function loadSplitLines(params: {
       const settled = params.bySplit.get(s.split_id) || 0;
       const remaining = r2(Math.max(0,s.split_amount-settled));
       return {
+        label:s.label,
         split_id: s.split_id,
         entry_id: s.entry_id,
         entry_date: s.entry_date,
@@ -101,7 +105,8 @@ export async function getSettlementSummary(params: { workspace_id: string; from:
 
   const preSettlementNet = calcNet(edges);
   const preSettlementSuggestions = suggestTransfers(preSettlementNet);
-  const {edges:adjustedEdges,unassigned} = reconcileBalances(splitLines.map(x=>({...x,amount:x.split_amount})),settlementRows,settled_items);
+  const {credits,posted:cashPayments}=creditSummary(settlementRows,settled_items,splitLines);
+  const {edges:adjustedEdges,unassigned} = reconcileBalances(splitLines.map(x=>({...x,amount:x.split_amount})),cashPayments,settled_items);
   const net = calcNet(adjustedEdges);
   const suggestions = suggestTransfers(net);
 
@@ -130,6 +135,7 @@ export async function getSettlementSummary(params: { workspace_id: string; from:
   };
 
   return {
+    credits,
     net,
     suggestions,
     pre_settlement_suggestions: preSettlementSuggestions,

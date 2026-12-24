@@ -17,6 +17,7 @@ export async function getSplitsInRange(params: { workspace_id: string; from: str
         id,
         payer_id,
         entry_date,
+        merchant, consumption_content,
         type,
         workspace_id
       )
@@ -39,6 +40,7 @@ export async function getSettledItemsForUI(params: { workspace_id: string; to: s
       id,
       amount,
       split_id,
+      from_credit,
       created_at,
       settlements!inner(
         id,
@@ -79,7 +81,7 @@ export async function getSettlementHeadersThroughDate(params: { workspace_id: st
 
   const { data, error } = await readAllPages((pageFrom,pageTo)=>supabase
     .from("settlements")
-    .select("id, debtor_id, creditor_id, amount, note, created_at, settled_date",{count:'exact'}).eq("workspace_id", workspace_id)
+    .select("id, debtor_id, creditor_id, amount, note, created_at, settled_date, carries_credit",{count:'exact'}).eq("workspace_id", workspace_id)
     .lte("settled_date", to)
     .order("settled_date", { ascending: true })
     .order("created_at", { ascending: true }).order("id").range(pageFrom,pageTo),row=>String(row.id)).then(data=>({data,error:null as {message:string}|null}));

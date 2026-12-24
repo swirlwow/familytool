@@ -1,5 +1,6 @@
 // src/services/settlement/types.ts
 export type SplitLine = {
+  label?:string;
   split_id: string;
   entry_id: string;
   entry_date: string;

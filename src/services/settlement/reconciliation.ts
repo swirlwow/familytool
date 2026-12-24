@@ -27,7 +27,7 @@ export async function getSettlementReconciliation(params: {
   let settlementQuery = supabase
     .from("settlements")
     .select(
-      "id, debtor_id, creditor_id, amount, note, settled_date, created_at, from_date, to_date"
+      "id, debtor_id, creditor_id, amount, note, settled_date, created_at, from_date, to_date, carries_credit"
     ,{count:'exact'}).eq("workspace_id", workspace_id)
     .order("settled_date", { ascending: false })
     .order("created_at", { ascending: false });
@@ -50,7 +50,7 @@ export async function getSettlementReconciliation(params: {
     readAllPages((from,to)=>createSettlementQuery().order('id').range(from,to),row=>String(row.id)).then(data=>({data,error:null as {message:string}|null})),
     readAllPages((from,to)=>supabase
       .from("settlement_items")
-      .select("id, settlement_id, split_id, amount, created_at, settlements!inner(id,note)",{count:'exact'}).eq("workspace_id", workspace_id).order('id').range(from,to),row=>String(row.id)).then(data=>({data,error:null as {message:string}|null})),
+      .select("id, settlement_id, split_id, amount, created_at, from_credit, settlements!inner(id,note)",{count:'exact'}).eq("workspace_id", workspace_id).order('id').range(from,to),row=>String(row.id)).then(data=>({data,error:null as {message:string}|null})),
     readAllPages((from,to)=>supabase
       .from("ledger_splits")
       .select(
@@ -143,6 +143,7 @@ export async function getSettlementReconciliation(params: {
       coverage_from: settlement.from_date || "",
       coverage_to: settlement.to_date || "",
       settlement_item_id: item.id,
+      from_credit: item.from_credit,
       allocated_amount: n(item.amount),
       split_id: split.id || item.split_id,
       split_amount: splitAmount,
@@ -227,6 +228,7 @@ export function reconciliationCsv(
     ["收款人", (row) => row.creditor_name],
     ["結算金額", (row) => row.settlement_amount],
     ["本筆分配金額", (row) => row.allocated_amount],
+    ["預收抵扣", (row) => row.from_credit ? "是" : ""],
     ["帳務日期", (row) => row.entry_date],
     ["店家", (row) => row.merchant],
     ["帳務備註", (row) => row.entry_note],
@@ -252,7 +254,7 @@ export function reconciliationCsv(
         settlement_amount: n(header.amount),
         allocated_amount: n(header.unlinked_amount),
         settlement_note: header.note,
-        status_label: "未連結帳務明細",
+        status_label: header.carries_credit ? "預收餘額（跨月保留）" : "未連結帳務明細",
       })),
   ];
 

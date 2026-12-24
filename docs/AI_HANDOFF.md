@@ -120,3 +120,9 @@ node node_modules/vite/bin/vite.js --config tools/ui-preview/vite.config.mjs
 
 ## 2026-12-25 跨年權益與帳務修正
 Richart、Chill 2.0、CUBE、大戶等依個別期限管理，查詢頁自動檢查 30 日內到期項目，未核實的 momo 店外不延長。新增記帳、付款與結清在表單內防重試。life 已套用 bill_ledger_sync 與 personal_backup，未回填原資料。關聯帳單的付款改刪會同步狀態。個人資料備份 v4 含本人 library_entries 與 card_books，仍驗證 v2/v3。網址與封面跨資料夾保留。逐筆結清依 settlement_items，未分配款另列並抵淨額，不改歷史分配。290 測試、隔離 PostgreSQL、桌機和手機、建置與正式依賴 audit 通過。沒有以正式登入身分寫入或下載私人備份。發布後請核對 Vercel 與 GitHub main。
+
+## 預收還款餘額
+
+拆帳管理以原收款減已分配金額顯示預收餘額。正式庫已套用 settlement_credit_fifo。新增及補登截至當日的拆帳，由同一付款及收款組合依收款先後抵扣。自動分配僅能整筆撤銷。歷史關聯已單次補齊並核對淨額，請勿重跑。
+
+驗證包含 293 項單元測試、隔離資料庫跨月與重送測試、手機及桌面模擬和正式建置。

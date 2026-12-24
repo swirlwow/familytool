@@ -59,3 +59,22 @@
   .family-content .settlement-redesign .settlement-net > div:nth-child(2) { border-right:0; }
   .settlement-redesign .settlement-net + .card .btn { white-space:normal; }
 }
+
+.settlement-redesign .credit-panel{padding:16px 18px;border:1px solid #a1ded2;border-radius:16px;background:linear-gradient(105deg,#d8f6ed,#f4fbff);color:#145d5c}
+.credit-head,.credit-controls,.credit-controls label,.credit-panel button,.credit-link{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.credit-head h2{font-size:17px;font-weight:800}
+.credit-head strong{font-size:24px;font-variant-numeric:tabular-nums;margin-right:auto}
+.credit-panel p{font-size:14px;margin:7px 0 12px}
+.credit-panel button,.credit-panel select{padding:7px 11px;border:1px solid #acdbd6;border-radius:10px;background:white;color:#105757;font-size:14px;font-weight:700}
+.credit-panel select{appearance:none;max-width:165px}
+.credit-panel button.credit-new{background:#087670;color:white}
+.credit-panel button:disabled{opacity:.6}
+.credit-panel label{font-size:14px;font-weight:700}
+.credit-balance,.credit-history details{margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff}
+.credit-history summary{list-style:none;cursor:pointer;font-weight:700;font-size:14px}
+.credit-history summary::-webkit-details-marker{display:none}
+.credit-history summary:before{content:"＋ ";color:#087670}
+.credit-history details[open] summary:before{content:"− "}
+.credit-link{flex-wrap:nowrap;justify-content:space-between;font-size:14px;overflow-wrap:anywhere;padding:9px 0;border-top:1px dashed #c4ded8}
+.credit-link b{white-space:nowrap}
+@media(max-width:600px){.credit-controls label{display:grid;gap:3px;flex:1;min-width:0}.credit-controls select{width:100%;max-width:none}.credit-panel .credit-new{width:100%;justify-content:center}.credit-panel .credit-head{gap:6px}.credit-panel .credit-head button{padding:5px 9px}}

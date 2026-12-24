@@ -1,4 +1,6 @@
 "use client";
+import { CreditPanel } from "@/components/settlement/CreditPanel";
+import type {CreditRow} from "@/lib/prepaid";
 import { FinanceSubmission } from "@/lib/finance-submission";
 import "./settlement-colors.css";
 
@@ -90,6 +92,7 @@ export default function SettlementPage() {
 
   const [loading, setLoading] = useState(false);
 
+  const [credits,setCredits]=useState<CreditRow[]>([]);
   const [payers, setPayers] = useState<Payer[]>([]);
   const payerMap = useMemo(() => {
     const m = new Map<string, string>();
@@ -192,7 +195,7 @@ export default function SettlementPage() {
         setNet([]);
         setRecent([]);
         setSplits([]);
-        setSettledItems([]);
+        setCredits([]);setSettledItems([]);
         setTotals({ split_amount: 0, pre_settlement_amount: 0, settled_amount: 0, remaining_amount: 0 });
         setSettleInput({});
         return;
@@ -201,6 +204,7 @@ export default function SettlementPage() {
       setNet(Array.isArray(j.net) ? j.net : []);
       setRecent(Array.isArray(j.recent_settlements) ? j.recent_settlements : []);
       setSplits(Array.isArray(j.splits) ? j.splits : []);
+      setCredits(Array.isArray(j.credits)?j.credits:[]);
       setSettledItems(Array.isArray(j.settled_items) ? j.settled_items : []);
       setSuggestions(Array.isArray(j.suggestions) ? j.suggestions : []);
       setPreSettlementSuggestions(
@@ -228,7 +232,7 @@ export default function SettlementPage() {
       setNet([]);
       setRecent([]);
       setSplits([]);
-      setSettledItems([]);
+      setCredits([]);setSettledItems([]);
       setSuggestions([]);
       setPreSettlementSuggestions([]);
       setTotals({ split_amount: 0, pre_settlement_amount: 0, settled_amount: 0, remaining_amount: 0 });
@@ -262,7 +266,7 @@ export default function SettlementPage() {
 
   function requestLumpSumRepayment(sug: RepaymentSuggestion) {
     setRepaymentSuggestion(sug);
-    setRepaymentAmount(String(sug.amount));
+    setRepaymentAmount(sug.amount?String(sug.amount):"");
   }
 
   async function confirmLumpSumRepayment() {
@@ -275,10 +279,7 @@ export default function SettlementPage() {
       showError("還款失敗", { error: "還款金額必須大於 0" });
       return false;
     }
-    if (amt > sug.amount) {
-      showError("還款失敗", { error: `還款金額不可超過 $${sug.amount.toLocaleString()}` });
-      return false;
-    }
+    if (amt>999999999||Math.round(amt*100)/100!==amt) {showError("還款失敗",{error:"金額最多兩位小數，且不可超過 999,999,999 元"});return false;}
 
     const attempt=writes.start(); if(!attempt)return false;
     setLoading(true);
@@ -287,6 +288,7 @@ export default function SettlementPage() {
         workspace_id: WORKSPACE_ID,
         from,
         to,
+        carry_credit: true,
         debtor_id: sug.debtor_id,
         creditor_id: sug.creditor_id,
         amount: amt,
@@ -592,7 +594,7 @@ export default function SettlementPage() {
                   </div>
                   <div className="mt-1 truncate text-xs font-medium text-amber-700/70">
                     {suggestions[0]
-                      ? `${nameOf(suggestions[0].debtor_id)} → ${nameOf(suggestions[0].creditor_id)}`
+                      ? `${nameOf(suggestions[0].debtor_id)} 付給 ${nameOf(suggestions[0].creditor_id)}`
                       : "已互抵完成"}
                   </div>
                 </div>
@@ -600,6 +602,7 @@ export default function SettlementPage() {
           </div>
         </div>
 
+        <CreditPanel rows={credits} payers={payers} suggestions={suggestions} open={requestLumpSumRepayment} busy={loading}/>
         {diagnostics.unassigned_amount>0&&<p role="status" className="rounded-xl bg-amber-50 p-3 text-amber-900">已有 {diagnostics.unassigned_amount.toLocaleString()} 元還款計入淨額，但未連結個別明細。請依淨額核對後再結清，避免重複付款。</p>}
         {diagnostics.overallocated_split_count > 0 && (
           <div className="alert border border-rose-200 bg-rose-50 text-rose-900 rounded-2xl">
@@ -938,13 +941,13 @@ export default function SettlementPage() {
                             ${it.amount}
                           </td>
                           <td className="text-right pr-6">
-                            <button
+                            {it.from_credit?<span className="text-teal-700">預收抵扣</span>:<button
                               className="btn btn-xs rounded-lg bg-rose-100 hover:bg-rose-200 border-none text-rose-700 font-bold disabled:opacity-60"
                               disabled={isBusy}
                               onClick={() => requestUndoSettlementItem(it)}
                             >
                               {isBusy ? "..." : "撤銷"}
-                            </button>
+                            </button>}
                           </td>
                         </tr>
                       );
@@ -1090,10 +1093,10 @@ export default function SettlementPage() {
 
         <TextInputDialog
           open={repaymentSuggestion !== null}
-          title="整筆還款／結清"
+          title="登記還款與預收餘額"
           description={
             repaymentSuggestion
-              ? `${nameOf(repaymentSuggestion.debtor_id)} 還款給 ${nameOf(repaymentSuggestion.creditor_id)}，最多可輸入 $${repaymentSuggestion.amount.toLocaleString()}。`
+              ? `${nameOf(repaymentSuggestion.debtor_id)} 還款給 ${nameOf(repaymentSuggestion.creditor_id)}，目前待結清 $${repaymentSuggestion.amount.toLocaleString()}。預計保留 $${Math.max(0,(Number(repaymentAmount)||0)-repaymentSuggestion.amount).toLocaleString("zh-TW",{maximumFractionDigits:2})} 跨月抵扣，以儲存時的雙方淨額為準。`
               : undefined
           }
           label="本次還款金額"
