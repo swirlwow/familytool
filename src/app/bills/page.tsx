@@ -13,6 +13,7 @@ import { useLedgerMerchants } from "@/hooks/useLedgerMerchants";
 import { toast } from "@/hooks/use-toast";
 import { getErrorMessage } from "@/lib/client/feedback";
 import { validateSplits } from "@/lib/ledger/splits";
+import { cardHref, type CardStatement } from "@/lib/card-link";
 import { taipeiDate } from "@/lib/investment-provenance";
 import { parseBillAmount, billNeedsDetails, billNoPaymentDue, BILL_NOTE_MAX_LENGTH, BILL_FILTERS, matchesBillFilter, type BillFilter } from "@/lib/bills";
 import {
@@ -46,6 +47,8 @@ type BillInstance = {
   billing_start?: string | null;
   billing_end?: string | null;
   created_at?: string;
+  /** Same month's statement in the card book, when the recurring bill is linked to a card. */
+  card?: CardStatement | null;
 };
 
 type PayMethod = { id: string; name: string };
@@ -53,26 +56,48 @@ type Payer = { id: string; name: string };
 type Category = { id: string; name: string; group_name?: string | null; sort_order?: number };
 
 type SplitRow = { payer_id: string; amount: number };
-type BillConfirmAction = { kind: "delete" | "markPaid"; bill: BillInstance };
+type BillConfirmAction = { kind: "delete" | "markPaid" | "cardPayment"; bill: BillInstance };
 
 function n(v: unknown) { const x = Number(v); return Number.isFinite(x) ? x : 0; }
 function round2(v: number) { return Math.round((v + Number.EPSILON) * 100) / 100; }
 function ymNow() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; }
 function todayStr() { const d = new Date(); const y = d.getFullYear(); const m = String(d.getMonth() + 1).padStart(2, "0"); const day = String(d.getDate()).padStart(2, "0"); return `${y}-${m}-${day}`; }
+/** A paid card bill only counts as settled in full when the whole statement was paid. */
+function billStatus(b: BillInstance) {
+  if (billNoPaymentDue(b)) return "no_payment_due";
+  if (b.status === "paid" && b.card) return b.card.full ? "paid_full" : "paid_part";
+  return b.status;
+}
 function statusBadge(s: string) {
   const v = String(s || "");
-  if (v === "paid" || v === "no_payment_due") return "badge bg-emerald-100 text-emerald-600 border-none font-bold";
-  if (v === "partial") return "badge bg-amber-100 text-amber-600 border-none font-bold";
-  if (v === "awaiting_details") return "badge bg-sky-100 text-sky-700 border-none font-bold";
-  return "badge bg-slate-100 text-slate-500 border-none font-bold";
+  if (v === "paid_part") return "badge whitespace-nowrap bg-teal-100 text-teal-700 border-none font-bold";
+  if (v === "paid" || v === "paid_full" || v === "no_payment_due") return "badge whitespace-nowrap bg-emerald-100 text-emerald-600 border-none font-bold";
+  if (v === "partial") return "badge whitespace-nowrap bg-amber-100 text-amber-600 border-none font-bold";
+  if (v === "awaiting_details") return "badge whitespace-nowrap bg-sky-100 text-sky-700 border-none font-bold";
+  return "badge whitespace-nowrap bg-slate-100 text-slate-500 border-none font-bold";
 }
 
 function statusLabel(status: string) {
   if (status === "no_payment_due") return "本期免繳";
+  if (status === "paid_full") return "已全額繳清";
+  if (status === "paid_part") return "已繳款";
   if (status === "paid") return "已繳";
   if (status === "partial") return "部分付款";
   if (status === "awaiting_details") return "待填資料";
   return "待付款";
+}
+
+function CardSummary({ card }: { card: CardStatement }) {
+  const money = (value: number) => (value < 0 ? `−$${(-value).toLocaleString()}` : `$${value.toLocaleString()}`);
+  return (
+    <div className="mt-1 text-xs font-normal leading-5 text-slate-600">
+      <a className="font-bold text-sky-700 underline" href={cardHref(card)}>信用卡管理</a>
+      　本期應繳 {money(card.total)}　實際繳款 {money(card.paid)}
+      {card.balance > 0 && <>　未繳 {money(card.balance)}{card.rolled && "（已併入下期）"}</>}
+      {card.paid > card.recorded && <span className="block text-orange-700">這筆繳款尚未登記到信用卡管理。</span>}
+      {card.paid > 0 && !card.minimumMet && !card.full && card.minimum !== null && <span className="block text-orange-700">未達最低應繳 {money(card.minimum)}。</span>}
+    </div>
+  );
 }
 
 export default function BillsPage() {
@@ -94,6 +119,7 @@ export default function BillsPage() {
   const [pendingAction, setPendingAction] = useState<BillConfirmAction | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [paidDate, setPaidDate] = useState("");
+  const [paidAmount, setPaidAmount] = useState("");
 
   const [payMethods, setPayMethods] = useState<PayMethod[]>([]);
   const [payers, setPayers] = useState<Payer[]>([]);
@@ -312,18 +338,39 @@ export default function BillsPage() {
     }
   }
 
+  async function recordCardPayment(b: BillInstance) {
+    if (!WORKSPACE_ID || !b.card) return;
+    const response = await fetch("/api/bills", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "record_card_payment",
+        workspace_id: WORKSPACE_ID,
+        bill_instance_id: b.id,
+        paid_at: paidDate,
+        amount: Number(paidAmount),
+        recorded: b.card.recorded,
+      }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(getErrorMessage(payload, "登記繳款失敗"));
+    await loadBills();
+    toast({ title: "繳款已登記到信用卡管理", description: b.name_snapshot });
+  }
+
   async function confirmBillAction() {
     if (!pendingAction) return;
     const target = pendingAction;
     setConfirmBusy(true);
     try {
       if (target.kind === "delete") await deleteBill(target.bill);
+      else if (target.kind === "cardPayment") await recordCardPayment(target.bill);
       else await markPaid(target.bill);
       setPendingAction(null);
     } catch (caught: unknown) {
       toast({
         variant: "destructive",
-        title: target.kind === "delete" ? "帳單刪除失敗" : "標記已繳失敗",
+        title: target.kind === "delete" ? "帳單刪除失敗" : target.kind === "cardPayment" ? "登記繳款失敗" : "標記已繳失敗",
         description: getErrorMessage(caught, "請稍後再試"),
       });
     } finally {
@@ -444,6 +491,14 @@ export default function BillsPage() {
           </button>
         ) : noPaymentDue ? (
           <span className="text-xs font-bold text-emerald-700">無需付款</span>
+        ) : b.card && b.status !== "paid" ? (
+          <button
+            className="btn btn-sm h-8 min-h-8 rounded-full border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-700 shadow-none hover:border-emerald-300 hover:bg-emerald-100"
+            onClick={() => { setPaidDate(taipeiDate()); setPaidAmount(remain > 0 ? String(Math.round(remain)) : ""); setPendingAction({ kind: "cardPayment", bill: b }); }}
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            登記繳款
+          </button>
         ) : b.payment_mode === "status_only" ? (
           <>
             <button
@@ -643,7 +698,7 @@ export default function BillsPage() {
                             {b.due_date || "待填到期日"}
                           </div>
                         </div>
-                        <span className={statusBadge(billNoPaymentDue(b) ? "no_payment_due" : b.status)}>{statusLabel(billNoPaymentDue(b) ? "no_payment_due" : b.status)}</span>
+                        <span className={statusBadge(billStatus(b))}>{statusLabel(billStatus(b))}</span>
                       </div>
                       <div className="grid grid-cols-3 divide-x divide-slate-200 rounded-lg bg-slate-50 py-2">
                         <div>
@@ -659,6 +714,7 @@ export default function BillsPage() {
                           <div className="mt-1 px-3 font-mono text-sm font-black text-rose-500">${remain.toLocaleString()}</div>
                         </div>
                       </div>
+                      {b.card && <CardSummary card={b.card} />}
                       {b.note && <p className="whitespace-pre-wrap break-words text-sm text-slate-600">備註：{b.note}</p>}
                       {billActions(b)}
                     </article>
@@ -691,13 +747,14 @@ export default function BillsPage() {
                         </td>
                         <td className="py-2.5 font-bold text-slate-700 text-base">
                           <button type="button" className="text-left hover:underline focus-visible:underline" onClick={() => openDetails(b)} aria-label={`查看帳單「${b.name_snapshot}」明細`}>{b.name_snapshot}</button>
+                          {b.card && <CardSummary card={b.card} />}
                           {b.note && <div className="mt-1 max-w-sm whitespace-pre-wrap break-words text-sm font-normal text-slate-600">備註：{b.note}</div>}
                           {(b.billing_start || b.billing_end) && <div className="text-[10px] text-slate-400 font-normal mt-0.5">{b.billing_start || "—"} ~ {b.billing_end || "—"}</div>}
                         </td>
                         <td className="py-2.5 text-right font-black font-mono text-slate-800 text-base">{b.amount_due == null ? "待填" : `$${due.toLocaleString()}`}</td>
                         <td className="py-2.5 text-right font-mono font-medium text-emerald-600">${paid.toLocaleString()}</td>
                         <td className={`py-2.5 text-right font-mono font-black ${remain > 0 ? "text-rose-500" : "text-slate-300"}`}>${remain.toLocaleString()}</td>
-                        <td className="py-2.5"><span className={statusBadge(billNoPaymentDue(b) ? "no_payment_due" : b.status)}>{statusLabel(billNoPaymentDue(b) ? "no_payment_due" : b.status)}</span></td>
+                        <td className="py-2.5"><span className={statusBadge(billStatus(b))}>{statusLabel(billStatus(b))}</span></td>
                         <td className="py-2.5 pr-5 text-right">
                           {billActions(b)}
                         </td>
@@ -789,7 +846,7 @@ export default function BillsPage() {
               <div className="space-y-4 p-5">
                 {detailing.status === "paid" && <dl className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 text-sm">
                   <div><dt className="text-xs text-slate-500">帳單月份</dt><dd className="mt-1 font-bold">{detailing.period}</dd></div>
-                  <div><dt className="text-xs text-slate-500">狀態</dt><dd className="mt-1 font-bold">{statusLabel(billNoPaymentDue(detailing) ? "no_payment_due" : detailing.status)}</dd></div>
+                  <div><dt className="text-xs text-slate-500">狀態</dt><dd className="mt-1 font-bold">{statusLabel(billStatus(detailing))}</dd></div>
                   <div><dt className="text-xs text-slate-500">已繳金額</dt><dd className="mt-1 font-bold">${n(detailing.paid_total).toLocaleString()}</dd></div>
                   <div><dt className="text-xs text-slate-500">待繳金額</dt><dd className="mt-1 font-bold">{detailing.amount_due == null ? "待填" : `$${round2(n(detailing.amount_due) - n(detailing.paid_total)).toLocaleString()}`}</dd></div>
                   <div><dt className="text-xs text-slate-500">應繳金額</dt><dd className="mt-1 font-bold">{detailing.amount_due == null ? "未記錄" : `$${n(detailing.amount_due).toLocaleString()}`}</dd></div>
@@ -815,12 +872,16 @@ export default function BillsPage() {
                   <span className="label-text mb-1 text-xs font-bold text-slate-500">到期日</span>
                   <input
                     type="date"
-                    disabled={detailing.status === "paid"}
+                    disabled={detailing.status === "paid" || !!detailing.card?.due}
                     className="input input-bordered w-full rounded-lg"
                     value={detailForm.due_date}
                     onChange={(event) => setDetailForm((current) => ({ ...current, due_date: event.target.value }))}
                   />
                 </label>}
+                {detailing.card && <div className="rounded-lg bg-sky-50 p-3">
+                  <CardSummary card={detailing.card} />
+                  {detailing.status !== "paid" && <p className="mt-1 text-xs text-slate-600">應繳金額可填這次打算繳的金額。{detailing.card.due && "截止日取自信用卡管理，請到那裡修改。"}</p>}
+                </div>}
                 <label className="form-control">
                   <span className="label-text mb-1 text-xs font-bold text-slate-500">帳單備註（選填）</span>
                   <textarea className="textarea textarea-bordered w-full rounded-lg" rows={3} maxLength={BILL_NOTE_MAX_LENGTH} value={detailForm.note} onChange={(event) => setDetailForm(current => ({ ...current, note: event.target.value }))} placeholder="例如：上期溢繳，本期免繳；應繳、未繳等資訊" />
@@ -838,21 +899,29 @@ export default function BillsPage() {
 
         <ConfirmActionDialog
           open={pendingAction !== null}
-          title={pendingAction?.kind === "delete" ? "刪除這筆帳單？" : "標記為已繳？"}
+          title={pendingAction?.kind === "delete" ? "刪除這筆帳單？" : pendingAction?.kind === "cardPayment" ? "登記信用卡繳款" : "標記為已繳？"}
           description={
             pendingAction
               ? pendingAction.kind === "delete"
                 ? `${pendingAction.bill.name_snapshot}\n${pendingAction.bill.due_date || "尚未填日期"}　金額 ${pendingAction.bill.amount_due ?? "尚未填寫"}\n刪除後無法復原。`
+                : pendingAction.kind === "cardPayment"
+                ? `「${pendingAction.bill.name_snapshot}」的繳款會寫入信用卡管理，兩邊狀態一起更新。\n此操作不會新增記帳紀錄。`
                 : `「${pendingAction.bill.name_snapshot}」將標記為已繳。\n此操作不會新增記帳紀錄。`
               : undefined
           }
-          confirmLabel={pendingAction?.kind === "delete" ? "刪除" : "標記已繳"}
+          confirmLabel={pendingAction?.kind === "delete" ? "刪除" : pendingAction?.kind === "cardPayment" ? "登記繳款" : "標記已繳"}
           destructive={pendingAction?.kind === "delete"}
           busy={confirmBusy}
           onConfirm={confirmBillAction}
           onOpenChange={(open) => !open && setPendingAction(null)}
         >
-          {pendingAction?.kind === "markPaid" && (
+          {pendingAction?.kind === "cardPayment" && (
+            <label className="mb-3 block text-sm font-bold text-slate-700">
+              實際繳款金額
+              <input type="number" min="1" step="1" className="input input-bordered mt-1 w-full rounded-xl" value={paidAmount} disabled={confirmBusy} onChange={(e) => setPaidAmount(e.target.value)} />
+            </label>
+          )}
+          {(pendingAction?.kind === "markPaid" || pendingAction?.kind === "cardPayment") && (
             <label className="block text-sm font-bold text-slate-700">
               實際繳款日
               <input type="date" className="input input-bordered mt-1 w-full rounded-xl" value={paidDate} max={taipeiDate()} disabled={confirmBusy} onChange={(e) => setPaidDate(e.target.value)} />

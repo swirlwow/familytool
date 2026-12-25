@@ -26,7 +26,7 @@ export const BILL_FILTERS = [
   ["awaiting_details", "待補資料"], ["overdue", "逾期未繳"],
 ] as const;
 export type BillFilter = typeof BILL_FILTERS[number][0];
-export function matchesBillFilter(bill: BillDetails & { name_snapshot: string; note?: string | null; paid_total: number }, query: string, filter: BillFilter, today: string): boolean {
+export function matchesBillFilter(bill: BillDetails & { name_snapshot: string; note?: string | null; paid_total: number; card?: { rolled: boolean } | null }, query: string, filter: BillFilter, today: string): boolean {
   const text = `${bill.name_snapshot}\n${bill.note || ""}`.normalize("NFKC").toLocaleLowerCase();
   if (!text.includes(query.trim().normalize("NFKC").toLocaleLowerCase())) return false;
   if (filter === "all") return true;
@@ -36,7 +36,7 @@ export function matchesBillFilter(bill: BillDetails & { name_snapshot: string; n
   if (filter === "no_payment_due") return billNoPaymentDue(bill);
   if (billNeedsDetails(bill) || billNoPaymentDue(bill)) return false;
   const remains = Number(bill.amount_due) > Number(bill.paid_total);
-  if (filter === "overdue") return remains && bill.due_date! < today;
+  if (filter === "overdue") return remains && !bill.card?.rolled && bill.due_date! < today;
   if (filter === "partial") return remains && bill.status === "partial";
   return remains;
 }

@@ -13,6 +13,8 @@ const templateSelect = `
   generate_day,
   due_day,
   payment_mode,
+  card_holder,
+  card_name,
   starts_on,
   ends_on,
   active,
@@ -29,6 +31,8 @@ type TemplateBody = {
   schedule_months?: unknown;
   due_day?: unknown;
   payment_mode?: unknown;
+  card_holder?: unknown;
+  card_name?: unknown;
   starts_on?: unknown;
   ends_on?: unknown;
   active?: unknown;
@@ -67,6 +71,10 @@ function validateTemplate(body: TemplateBody) {
     ? null
     : Number(body.amount_default);
 
+  const cardName = paymentMode === "status_only" ? String(body.card_name || "").trim() : "";
+  const cardHolder = cardName ? String(body.card_holder || "") : "";
+
+  if (cardName && !["me", "husband"].includes(cardHolder)) return { error: "請重新選擇對應的信用卡" } as const;
   if (!name) return { error: "請輸入模板名稱" } as const;
   if (!["fixed", "variable"].includes(amountMode)) return { error: "金額類型錯誤" } as const;
   if (!["monthly", "months"].includes(scheduleType)) return { error: "週期類型錯誤" } as const;
@@ -90,10 +98,19 @@ function validateTemplate(body: TemplateBody) {
       generate_day: 1,
       due_day: dueDay,
       payment_mode: paymentMode,
+      // Leave the link alone when an older page did not send it, unless the bill no longer fits one.
+      ...(body.card_name !== undefined || paymentMode !== "status_only"
+        ? { card_holder: cardHolder || null, card_name: cardName || null }
+        : {}),
       starts_on: startsOn,
       ends_on: endsOn,
     },
   } as const;
+}
+
+function saveError(error: { code?: string; message: string }) {
+  if (error.code === "23505") return apiError("這張信用卡已連結到其他固定帳單");
+  return apiError(error.message, { status: 500 });
 }
 
 export async function GET(req: Request) {
@@ -126,7 +143,7 @@ export async function POST(req: Request) {
     .select(templateSelect)
     .single();
 
-  if (error) return apiError(error.message, { status: 500 });
+  if (error) return saveError(error);
   return NextResponse.json({ success: true, data });
 }
 
@@ -158,6 +175,6 @@ export async function PATCH(req: Request) {
     .select(templateSelect)
     .single();
 
-  if (error) return apiError(error.message, { status: 500 });
+  if (error) return saveError(error);
   return NextResponse.json({ success: true, data });
 }

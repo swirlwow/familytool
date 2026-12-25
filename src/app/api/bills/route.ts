@@ -5,6 +5,8 @@ import { apiError, apiInternalError, apiOperationError, parseJson } from "@/lib/
 import { supabase } from "@/lib/supabaseClient";
 import { taipeiDate, validQuoteDate } from "@/lib/investment-provenance";
 import { parseBillAmount, validBillNote } from "@/lib/bills";
+import { addCardPayment, linkBill, templateLink } from "@/lib/card-link";
+import { book, type Bill } from "@/app/cards/model";
 
 
 function toNum(v: any) {
@@ -43,6 +45,15 @@ const billSelect = `
   created_at
 `;
 
+const linkedBillSelect = `${billSelect}, template:bill_templates(card_holder, card_name)`;
+
+/** The signed-in user's own card book; row level security limits it to one row. */
+async function loadCardBook() {
+  const { data, error } = await supabase.from("card_books").select("owner, revision, bills").maybeSingle();
+  if (error) throw error;
+  return { owner: data?.owner as string | undefined, revision: data?.revision as number | undefined, bills: book.parse(data?.bills ?? []) as Bill[] };
+}
+
 /** 分帳驗證（與 ledger/route.ts 同邏輯） */
 function validateSplits(params: {
   type: "expense" | "income";
@@ -75,6 +86,7 @@ function validateSplits(params: {
  * GET /api/bills?workspace_id=...&ym=YYYY-MM
  * or /api/bills?workspace_id=...&from=YYYY-MM-DD&to=YYYY-MM-DD
  * or /api/bills?workspace_id=...&scope=reminders
+ * 固定帳單有指定信用卡、且信用卡管理有同月帳單時，回傳的截止日與付款狀態以信用卡管理為準（資料庫原值不變）。
  *    （所有未繳清帳單，不限日期、含無截止日；另含已繳的 status_only 帳單，用來判斷舊期是否已併入下期）
  */
 export async function GET(req: Request) {
@@ -99,7 +111,7 @@ export async function GET(req: Request) {
     const createQuery = () => {
     let query = supabase
       .from("bill_instances")
-      .select(billSelect,{count:'exact'})
+      .select(linkedBillSelect,{count:'exact'})
       .eq("workspace_id", workspace_id);
 
     query = forReminders
@@ -116,7 +128,13 @@ export async function GET(req: Request) {
 
     if (error) return apiInternalError(error, { context: "Load bills", data: [] });
 
-    return NextResponse.json({ data: data || [], from, to });
+    const rows = (data || []) as any[];
+    const cards = rows.some(row => templateLink(row.template)) ? (await loadCardBook()).bills : [];
+    const linked = rows
+      .map(({ template, ...bill }) => linkBill(bill, template, cards))
+      .sort((a, b) => (a.due_date || "9999").localeCompare(b.due_date || "9999"));
+
+    return NextResponse.json({ data: linked, from, to });
   } catch (error) {
     return apiInternalError(error, { context: "Load bills", data: [] });
   }
@@ -275,6 +293,43 @@ export async function POST(req: Request) {
         status: "paid",
         ledger_entry_id: null,
       });
+    }
+
+    if (action === "record_card_payment") {
+      const { workspace_id, bill_instance_id, paid_at, amount, recorded } = body || {};
+      if (!workspace_id) return apiError("缺少 workspace_id");
+      if (!bill_instance_id) return apiError("缺少 bill_instance_id");
+      if (!Number.isInteger(amount) || amount <= 0 || amount > 999999999) return apiError("繳款金額須為正整數");
+      const date = String(paid_at ?? "");
+      if (!validQuoteDate(date)) return apiError("請選擇正確的繳款日期");
+      if (date > taipeiDate()) return apiError("繳款日期不能晚於今天");
+
+      const { data: row, error: billError } = await supabase
+        .from("bill_instances")
+        .select(linkedBillSelect)
+        .eq("workspace_id", workspace_id)
+        .eq("id", bill_instance_id)
+        .single();
+      if (billError) return apiInternalError(billError, { context: "Load bill for card payment" });
+
+      const { template, ...bill } = row as any;
+      const cardBook = await loadCardBook();
+      const { link, card } = linkBill(bill, template, cardBook.bills);
+      if (!link || !card || !cardBook.owner) return apiError("信用卡管理沒有這個月的帳單，請重新整理");
+      // The caller says what it saw, so a repeated or stale submission cannot add the payment twice.
+      const stale = "信用卡管理的繳款紀錄已有變動，請重新整理後確認";
+      if (recorded !== card.recorded) return apiError(stale, { status: 409 });
+
+      const { data: saved, error } = await supabase
+        .from("card_books")
+        .update({ bills: addCardPayment(cardBook.bills, link, card.month, date, amount), revision: cardBook.revision! + 1 })
+        .eq("owner", cardBook.owner)
+        .eq("revision", cardBook.revision!)
+        .select("revision")
+        .maybeSingle();
+      if (error) return apiInternalError(error, { context: "Record card payment" });
+      if (!saved) return apiError(stale, { status: 409 });
+      return NextResponse.json({ success: true });
     }
 
     return apiError("不支援的 action");

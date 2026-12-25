@@ -57,7 +57,7 @@ function StatementDetails({b}:{b:Bill}) {
     )}
   </details>;
 }
-export default function Cards({initial,save,husbandCards=[],owner="local"}:{owner?:string,initial:Bill[],husbandCards?:string[],save:(rows:Bill[])=>Promise<void>}){
+export default function Cards({initial,save,husbandCards=[],dues={},owner="local"}:{owner?:string,dues?:Record<string,string>,initial:Bill[],husbandCards?:string[],save:(rows:Bill[])=>Promise<void>}){
  const [rewards,setRewards]=useState(false);
  useEffect(()=>{
    const change=()=>setRewards(location.hash==="#rewards");
@@ -66,12 +66,13 @@ export default function Cards({initial,save,husbandCards=[],owner="local"}:{owne
    return ()=>window.removeEventListener("hashchange",change);
  },[]);
  const [rows,setRows]=useState(initial);
- const [month,setMonth]=useState(()=>initial.map(b=>b.month).sort().pop()||today().slice(0,7));
+ const [asked]=useState(()=>new URLSearchParams(typeof location==="undefined"?"":location.search));
+ const [month,setMonth]=useState(()=>/^\d{4}-(0[1-9]|1[012])$/.test(asked.get("month")??"")?asked.get("month")!:initial.map(b=>b.month).sort().pop()||today().slice(0,7));
  const [edit,setEdit]=useState<Editor>();
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
  const dialog=useRef<HTMLDialogElement>(null);
- const [view,setView]=useState<View>("me");
+ const [view,setView]=useState<View>(asked.get("holder")==="husband"?"husband":"me");
  const current=rows.filter(b=>b.month===month&&b.holder===view);
  const [holder,setHolder]=useState<Bill["holder"]>("me");
  const [cardName,setCardName]=useState("");
@@ -120,7 +121,7 @@ export default function Cards({initial,save,husbandCards=[],owner="local"}:{owne
    <div className="ccnumbers">{[t.total,t.plan,t.paid,t.balance].map((n,i)=><div key={i}>{["本期應繳","預計繳款","實際繳款","帳單未繳"][i]}<strong>{money(n)}</strong></div>)}</div>
    {credit([b])>0&&<p className="cccredit">{b.total<0?"結帳溢繳":"繳款後溢繳"} {money(credit([b]))}</p>}
    {t.balance>0&&rolledOver(b,rows)&&<p>已併入下期，未繳餘額請以最新一期帳單為準。</p>}
-   <p>截止日 {b.due||"待確認"}　最低應繳 {b.minimum===null?"待確認":money(b.minimum)}</p>
+   <p>截止日 {b.due||(dues[key(b)]?dues[key(b)]+"（取自帳單管理）":"待確認")}　最低應繳 {b.minimum===null?"待確認":money(b.minimum)}</p>
    <StatementDetails b={b}/>
    {b.payments.map((p,i)=><div className="ccrow" key={i}>
    <b className={p.kind}>{labels[p.kind]}</b><span>{p.date||"日期待補"}　{p.note}</span><strong>{money(p.amount)}</strong>
@@ -173,7 +174,7 @@ export default function Cards({initial,save,husbandCards=[],owner="local"}:{owne
  <label>卡片名稱與末四碼<input required name="name" list="knownCards" placeholder="選擇既有卡片或輸入新卡名" value={cardName} onChange={e=>setCardName(e.target.value)}/></label>
  <datalist id="knownCards">{names.map(n=><option key={n} value={n}/>)}</datalist>
  <label>帳單月份<input required type="month" name="month" defaultValue={edit.b.month}/></label>
- <label>繳款截止日<input type="date" name="due" defaultValue={edit.b.due}/></label>
+ <label>繳款截止日<input type="date" name="due" defaultValue={edit.b.due||dues[key(edit.b)]||""}/></label>
  {(Object.keys(fields) as (keyof typeof fields)[]).map(k=><label key={k}>{fields[k]}<input type="number" min={k==="total"?undefined:0} required={k==="total"} name={k} defaultValue={edit.b[k]??""}/></label>)}
  <p>若帳單顯示溢繳，請在本期應繳輸入負數。</p>
  <label>消費及分期備註<textarea name="description" defaultValue={edit.b.description}/></label>

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarRange, Check, Pencil, Plus, RefreshCw, X } from "lucide-react";
 import { AppModal } from "@/components/ui/app-modal";
+import { supabase } from "@/lib/supabaseClient";
+import { book } from "@/app/cards/model";
 
 type BillTemplate = {
   id: string;
@@ -13,6 +15,8 @@ type BillTemplate = {
   schedule_months: number[] | null;
   due_day: number | null;
   payment_mode: "ledger" | "status_only";
+  card_holder: "me" | "husband" | null;
+  card_name: string | null;
   starts_on: string;
   ends_on: string | null;
   active: boolean;
@@ -26,8 +30,17 @@ type TemplateForm = {
   schedule_months: number[];
   due_day: string;
   payment_mode: "ledger" | "status_only";
+  /** "holder/card name", or blank when not linked. */
+  card: string;
   starts_on: string;
 };
+
+const holders = { me: "我", husband: "先生" };
+const cardLabel = (key: string) => {
+  const [holder, ...name] = key.split("/");
+  return `${holders[holder as keyof typeof holders]} · ${name.join("/")}`;
+};
+const cardKey = (template: BillTemplate) => (template.card_name ? `${template.card_holder}/${template.card_name}` : "");
 
 const monthLabels = ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"];
 
@@ -45,6 +58,7 @@ function emptyForm(): TemplateForm {
     schedule_months: [],
     due_day: "",
     payment_mode: "ledger",
+    card: "",
     starts_on: currentMonth(),
   };
 }
@@ -62,6 +76,7 @@ export function BillTemplateManager({ workspaceId }: { workspaceId: string | nul
   const [editing, setEditing] = useState<BillTemplate | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<TemplateForm>(emptyForm);
+  const [cards, setCards] = useState<string[] | null>(null);
 
   const activeCount = useMemo(() => rows.filter((row) => row.active).length, [rows]);
 
@@ -85,6 +100,18 @@ export function BillTemplateManager({ workspaceId }: { workspaceId: string | nul
     void loadTemplates();
   }, [loadTemplates]);
 
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const { data, error: loadError } = await supabase.from("card_books").select("bills").maybeSingle();
+      const parsed = book.safeParse(data?.bills ?? []);
+      if (active && !loadError && parsed.success) {
+        setCards([...new Set(parsed.data.map((bill) => `${bill.holder}/${bill.name}`))].sort());
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
   function openCreate() {
     setEditing(null);
     setForm(emptyForm());
@@ -101,6 +128,7 @@ export function BillTemplateManager({ workspaceId }: { workspaceId: string | nul
       schedule_months: template.schedule_months || [],
       due_day: template.due_day == null ? "" : String(template.due_day),
       payment_mode: template.payment_mode,
+      card: cardKey(template),
       starts_on: template.starts_on.slice(0, 7),
     });
     setShowForm(true);
@@ -136,6 +164,8 @@ export function BillTemplateManager({ workspaceId }: { workspaceId: string | nul
           schedule_months: form.schedule_type === "months" ? form.schedule_months : null,
           due_day: form.due_day ? Number(form.due_day) : null,
           payment_mode: form.payment_mode,
+          card_holder: form.card ? form.card.split("/")[0] : null,
+          card_name: form.card ? form.card.split("/").slice(1).join("/") : null,
           starts_on: form.starts_on,
           active: editing?.active ?? true,
         }),
@@ -212,6 +242,12 @@ export function BillTemplateManager({ workspaceId }: { workspaceId: string | nul
                   </span>
                 </div>
                 <div className="mt-1 text-xs text-slate-400">{template.starts_on.slice(0, 7)} 起</div>
+                {template.card_name ? (
+                  <div className="mt-1 text-xs font-bold text-sky-700">
+                    對應信用卡：{cardLabel(cardKey(template))}
+                    {cards && !cards.includes(cardKey(template)) ? <span className="text-orange-700">（信用卡管理已無此卡名，請重新選擇）</span> : null}
+                  </div>
+                ) : null}
               </div>
 
               <div className="col-span-2 flex min-w-0 items-center gap-2 text-sm font-medium text-slate-600 md:col-span-1">
@@ -335,6 +371,18 @@ export function BillTemplateManager({ workspaceId }: { workspaceId: string | nul
                     <option value="status_only">只標記已繳</option>
                   </select>
                 </label>
+                {form.payment_mode === "status_only" ? (
+                  <label className="form-control md:order-last md:col-span-2">
+                    <span className="label-text mb-1 text-xs font-bold text-slate-500">對應信用卡</span>
+                    <select className="select select-bordered w-full rounded-lg" value={form.card} onChange={(event) => setForm((current) => ({ ...current, card: event.target.value }))}>
+                      <option value="">不連結</option>
+                      {[...new Set([...(cards ?? []), ...(form.card ? [form.card] : [])])].map((key) => <option key={key} value={key}>{cardLabel(key)}</option>)}
+                    </select>
+                    <span className="mt-1 text-xs text-slate-500">
+                      {cards ? "連結後，同月帳單的截止日和繳款紀錄以信用卡管理為準。清單列出信用卡管理已有帳單的卡片。" : "卡片清單尚未載入，請確認登入和連線。"}
+                    </span>
+                  </label>
+                ) : null}
 
                 <label className="form-control">
                   <span className="label-text mb-1 text-xs font-bold text-slate-500">開始月份</span>
