@@ -116,7 +116,82 @@ create schema cron;create function cron.schedule(text,text,text) returns int lan
         "utf8",
       ),
     );
-    await db.exec(`insert into bill_instances values(${id(166)},${w},100,100,'paid',now(),'ledger');
+    // The release under test must also be safe on top of the earlier migrations.
+    await db.exec(`create table workspaces(id uuid primary key);insert into workspaces values(${w});
+create function public.create_ledger_entry_with_details(p_w uuid,p_date date,p_type text,p_amount numeric,uuid,text,text,text,p_bill uuid,p_payer uuid,jsonb,text,text) returns uuid language sql as
+$$insert into public.ledger_entries(id,workspace_id,payer_id,type,entry_date,amount,bill_instance_id) values(gen_random_uuid(),p_w,p_payer,p_type,p_date,p_amount,p_bill) returning id$$;
+alter table ledger_entries add column request_key text;
+alter table bill_instances add column name_snapshot text;
+insert into settlements(id,workspace_id,settled_date) values(${id(400)},${w},'2020-01-01');`);
+    for (const name of [
+      "20260903021238_create_investment_tracking",
+      "20260903082634_extend_investment_events",
+      "20260903222606_unique_investment_order_number",
+      "20260904015322_scope_investment_order_number_by_account_date",
+      "20261226030000_payment_dates_and_atomic_import",
+    ])
+      await db.exec(
+        fs.readFileSync("supabase/migrations/" + name + ".sql", "utf8").replace(/^\uFEFF/, ""),
+      );
+    // M3: the default follows the Taiwan calendar; existing dates are untouched.
+    await db.exec(`insert into settlements(id,workspace_id) values(${id(401)},${w})`);
+    await check(
+      `count(*) val from settlements where id=${id(401)} and settled_date=(now() at time zone 'Asia/Taipei')::date or id=${id(400)} and settled_date='2020-01-01'`,
+      2,
+    );
+    assert.match(
+      (await db.query("select pg_get_expr(adbin,adrelid) d from pg_attrdef where adrelid='settlements'::regclass and pg_get_expr(adbin,adrelid) like '%now%date%'")).rows[0].d,
+      /Asia\/Taipei/,
+    );
+    await db.exec(`delete from settlements`);
+    // M4: the paid date is the latest linked payment date in Taiwan.
+    const payBill = (n, date, key) =>
+      db.exec(`select pay_bill_to_ledger_atomic(${w},${id(410)},${n},'${date}',${c},null,null,null,null,'[]','${key}-long-request-key')`);
+    const paidOn = async (date) =>
+      assert.equal(
+        (await db.query(`select (paid_at at time zone 'Asia/Taipei')::text d from bill_instances where id=${id(410)}`)).rows[0].d,
+        date && date + " 00:00:00",
+      );
+    await db.exec(`insert into bill_instances values(${id(410)},${w},100,0,'unpaid',null,'ledger','bill')`);
+    await payBill(40, "2020-11-05", "a");
+    await paidOn(null);
+    await payBill(60, "2020-11-03", "b");
+    await paidOn("2020-11-05");
+    await db.exec(`update ledger_entries set entry_date='2020-11-09',amount=60 where bill_instance_id=${id(410)} and amount=60`);
+    await paidOn("2020-11-09");
+    await db.exec(`update ledger_entries set note='x',amount=60,entry_date=entry_date where bill_instance_id=${id(410)} and amount=60`);
+    await paidOn("2020-11-09");
+    await db.exec(`update ledger_entries set amount=50 where bill_instance_id=${id(410)} and amount=60`);
+    await paidOn(null);
+    await db.exec(`update ledger_entries set amount=60 where bill_instance_id=${id(410)} and amount=50`);
+    await paidOn("2020-11-09");
+    await db.exec(`delete from ledger_entries where bill_instance_id=${id(410)}`);
+    await paidOn(null);
+    await db.exec(`delete from bill_instances`);
+    // M12: one bad row leaves nothing behind.
+    const trade = (type, order, account = 420) => ({
+      account_id: id(account).slice(1, -1), security_id: id(421).slice(1, -1), transaction_type: type, trade_date: "2020-11-01",
+      quantity: 10, price: 5, fee: 1, tax: 0, cash_amount: 0, settlement_amount: null, order_number: order, currency: "TWD", source: "csv", note: null,
+    });
+    const importRows = (trades) =>
+      db.query("select import_investments_atomic($1,$2,$3,$4) val", [
+        w.slice(1, -1),
+        JSON.stringify([{ id: id(420).slice(1, -1), name: "A", currency: "TWD" }]),
+        JSON.stringify([{ id: id(421).slice(1, -1), symbol: "2330", name: "S", market: "TWSE", currency: "TWD" }]),
+        JSON.stringify(trades),
+      ]);
+    const nothingImported = () =>
+      check("(select count(*) from investment_accounts)+(select count(*) from investment_securities)+(select count(*) from investment_transactions) val", 0);
+    await assert.rejects(importRows([trade("buy", "1"), trade("sell", "1")]), /investment_transactions_order_unique_idx/);
+    await nothingImported();
+    await assert.rejects(importRows([trade("buy", "1"), trade("sell", "2", 999)]), /foreign key/);
+    await nothingImported();
+    assert.equal((await importRows([trade("buy", "1"), trade("sell", "2"), trade("buy", "3")])).rows[0].val, 3);
+    assert.deepEqual(
+      (await db.query("select order_number o from investment_transactions order by created_at")).rows.map((r) => r.o),
+      ["1", "2", "3"],
+    );
+    await db.exec(`insert into bill_instances values(${id(166)},${w},100,100,'paid',now(),'ledger','bill');
       insert into ledger_entries(id,workspace_id,payer_id,type,entry_date,amount,bill_instance_id)
       values(${id(166)},${w},${c},'expense','2020-11-01',100,${id(166)});
       insert into ledger_splits values(${id(166)},${w},${id(166)},${d},100)`);
@@ -186,7 +261,7 @@ create schema cron;create function cron.schedule(text,text,text) returns int lan
     );
     await check("sum(amount) val from settlement_offsets", 50);
     console.log(
-      "PASS edit metadata, edit financial, delete, credit release, reversal, multi-hop, retry, daily pairs",
+      "PASS edit metadata, edit financial, delete, credit release, reversal, multi-hop, retry, daily pairs, payment dates, atomic import",
     );
   } finally {
     await db.close();

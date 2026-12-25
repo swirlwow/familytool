@@ -327,6 +327,21 @@ export async function getInvestmentSnapshot(workspaceId: string): Promise<Invest
   return { accounts, securities, transactions, dividends, corporate_actions: corporateActions, ...calculateInvestmentSnapshot(accounts, securities, transactions, dividends, corporateActions) };
 }
 
+export function transactionPayload(workspaceId: string, input: Record<string, unknown>) {
+  const type = String(input.transaction_type ?? "") as InvestmentTransactionType;
+  if (!INVESTMENT_TRANSACTION_TYPES.includes(type)) throw new Error("交易類型不正確");
+  const source: InvestmentTransaction["source"] = input.source === "csv" || input.source === "excel" ? input.source : "manual";
+  return {
+    workspace_id: workspaceId, account_id: requiredText(input.account_id, "券商帳戶"), security_id: requiredText(input.security_id, "股票"),
+    transaction_type: type, trade_date: tradeDate(input.trade_date), quantity: type === "dividend" ? 0 : numberValue(input.quantity, "股數", false),
+    price: type === "dividend" ? 0 : numberValue(input.price, "成交價", false), fee: numberValue(input.fee, "手續費"), tax: numberValue(input.tax, "交易稅"),
+    cash_amount: type === "dividend" ? numberValue(input.cash_amount, "股利金額", false) : 0,
+    settlement_amount: input.settlement_amount === "" || input.settlement_amount == null ? null : numberValue(input.settlement_amount, "實付或實收金額"),
+    order_number: optionalText(input.order_number, 120), currency: currencyCode(input.currency), source,
+    note: optionalText(input.note, 1000),
+  };
+}
+
 export async function createInvestmentRecord(workspaceId: string, resource: string, input: Record<string, unknown>) {
   if (resource === "account") {
     const payload = { workspace_id: workspaceId, name: requiredText(input.name, "帳戶名稱"), broker: optionalText(input.broker, 120), currency: currencyCode(input.currency), note: optionalText(input.note, 1000) };
@@ -391,17 +406,7 @@ export async function createInvestmentRecord(workspaceId: string, resource: stri
     if (error) throw new Error(error.message); return data;
   }
   if (resource === "transaction") {
-    const type = String(input.transaction_type ?? "") as InvestmentTransactionType;
-    if (!INVESTMENT_TRANSACTION_TYPES.includes(type)) throw new Error("交易類型不正確");
-    const payload = {
-      workspace_id: workspaceId, account_id: requiredText(input.account_id, "券商帳戶"), security_id: requiredText(input.security_id, "股票"),
-      transaction_type: type, trade_date: tradeDate(input.trade_date), quantity: type === "dividend" ? 0 : numberValue(input.quantity, "股數", false),
-      price: type === "dividend" ? 0 : numberValue(input.price, "成交價", false), fee: numberValue(input.fee, "手續費"), tax: numberValue(input.tax, "交易稅"),
-      cash_amount: type === "dividend" ? numberValue(input.cash_amount, "股利金額", false) : 0,
-      settlement_amount: input.settlement_amount === "" || input.settlement_amount == null ? null : numberValue(input.settlement_amount, "實付或實收金額"),
-      order_number: optionalText(input.order_number, 120), currency: currencyCode(input.currency), source: input.source === "csv" || input.source === "excel" ? input.source : "manual",
-      note: optionalText(input.note, 1000),
-    };
+    const payload = transactionPayload(workspaceId, input);
     const { data: account } = await supabase.from("investment_accounts").select("id").eq("workspace_id", workspaceId).eq("id", payload.account_id).maybeSingle();
     const { data: security } = await supabase.from("investment_securities").select("id").eq("workspace_id", workspaceId).eq("id", payload.security_id).maybeSingle();
     if (!account || !security) throw new Error("券商帳戶或股票不屬於目前工作區");

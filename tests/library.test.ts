@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { filterRows, website, fromNote, blank } from "../src/app/library/model";
+import { changed, filterRows, website, fromNote, blank } from "../src/app/library/model";
 import {
   checkURL,
   metadata,
@@ -57,4 +57,12 @@ it("only permits public destinations for website and image downloads", () => {
     expect(publicAddress(ip)).toBe(false);
   expect(publicAddress("1.1.1.1")).toBe(true);
   expect(() => checkURL(new URL("http://example.org:5000"))).toThrow();
+});
+
+it("detects unsaved input but ignores an emptied optional field", () => {
+  const opened = { ...blank, title: "筆記", body: "原文" };
+  expect(changed({ ...opened }, opened)).toBe(false);
+  expect(changed({ ...opened, url: "" }, opened)).toBe(false);
+  expect(changed({ ...opened, body: "原文加一段" }, opened)).toBe(true);
+  expect(changed({ ...opened, folder: 1 }, opened)).toBe(true);
 });

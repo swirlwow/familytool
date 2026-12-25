@@ -23,6 +23,7 @@ import {
 import { supabase } from "@/lib/supabaseClient";
 import {
   blank,
+  changed,
   folders,
   fromNote,
   filterRows,
@@ -102,15 +103,27 @@ export default function Page() {
     [attachment, setAttachment] = useState<string | null | undefined>();
   const dialog = useRef<HTMLDialogElement>(null),
     serial = useRef(0),
-    auto = useRef({ title: "", body: "" });
+    auto = useRef({ title: "", body: "" }),
+    opened = useRef<Entry>(blank);
   function open(view: string, r = blank) {
     serial.current++;
     auto.current = { title: "", body: "" };
     setError("");
     setLookup("");
     setAttachment(undefined);
+    opened.current = r;
     setDraft(r);
     setScreen(view);
+  }
+  function close() {
+    if (busy) return;
+    if (
+      screen === "edit" &&
+      (attachment !== undefined || changed(draft, opened.current)) &&
+      !confirm("內容尚未儲存，確定要關閉並放棄修改？")
+    )
+      return;
+    open("");
   }
   useEffect(() => {
     if (screen) {
@@ -512,7 +525,12 @@ export default function Page() {
             ref={dialog}
             onCancel={(e) => {
               e.preventDefault();
-              if (!busy) open("");
+              close();
+            }}
+            onClose={() => {
+              // Browsers may force a repeated Esc through; reopen so the draft is not lost.
+              if (!screen || dialog.current?.open) return;
+              dialog.current?.showModal();
             }}
           >
             <div className="librow">
@@ -530,7 +548,7 @@ export default function Page() {
                 className="plain"
                 disabled={busy}
                 aria-label="關閉"
-                onClick={() => open("")}
+                onClick={close}
               >
                 <X />
               </button>
@@ -792,7 +810,7 @@ export default function Page() {
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => open("")}
+                    onClick={close}
                   >
                     取消
                   </button>

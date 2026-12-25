@@ -62,6 +62,20 @@ describe("bill API zero amount and bill-only notes", () => {
     expect((await POST(request({ ...input, action: "mark_paid", bill_instance_id: "bill" }))).status).toBe(400);
     expect(mocks.rpc).not.toHaveBeenCalled(); expect(chain.update).not.toHaveBeenCalled();
   });
+  it("records the chosen payment day in Taiwan time and rejects impossible or future days", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-25T18:00:00Z") }); // 02:00 on the 26th in Taiwan
+    try {
+      const bill = { id: "bill", amount_due: 500, payment_mode: "status_only", status: "unpaid" };
+      chain.single.mockResolvedValue({ data: bill, error: null });
+      const mark = (paid_at?: unknown) => POST(request({ workspace_id: "workspace", action: "mark_paid", bill_instance_id: "bill", paid_at }));
+      for (const day of ["2026-12-27", "2026-02-31", "", null, "2026-12-20T10:00:00Z"]) expect((await mark(day)).status).toBe(400);
+      expect(chain.update).not.toHaveBeenCalled();
+      expect((await mark("2026-12-20")).status).toBe(200);
+      expect(chain.update).toHaveBeenLastCalledWith({ paid_total: 500, status: "paid", paid_at: "2026-12-20T00:00:00+08:00" });
+      expect((await mark()).status).toBe(200);
+      expect(chain.update).toHaveBeenLastCalledWith(expect.objectContaining({ paid_at: "2026-12-26T00:00:00+08:00" }));
+    } finally { vi.useRealTimers(); }
+  });
   it("rejects direct edits to every paid bill field except note", async () => {
     chain.single.mockResolvedValue({ data: { amount_due: 500, due_date: "2026-11-08", status: "paid" }, error: null });
     for (const change of [{ amount_due: 0 }, { due_date: "2026-12-01" }, { billing_start: null }, { billing_end: null }, { name_snapshot: "changed" }, { paid_at: null }, { status: "unpaid" }, { paid_total: 0 }]) {

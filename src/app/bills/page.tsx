@@ -13,6 +13,7 @@ import { useLedgerMerchants } from "@/hooks/useLedgerMerchants";
 import { toast } from "@/hooks/use-toast";
 import { getErrorMessage } from "@/lib/client/feedback";
 import { validateSplits } from "@/lib/ledger/splits";
+import { taipeiDate } from "@/lib/investment-provenance";
 import { parseBillAmount, billNeedsDetails, billNoPaymentDue, BILL_NOTE_MAX_LENGTH, BILL_FILTERS, matchesBillFilter, type BillFilter } from "@/lib/bills";
 import {
   Receipt,
@@ -92,6 +93,7 @@ export default function BillsPage() {
   const [markingPaidId, setMarkingPaidId] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<BillConfirmAction | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
+  const [paidDate, setPaidDate] = useState("");
 
   const [payMethods, setPayMethods] = useState<PayMethod[]>([]);
   const [payers, setPayers] = useState<Payer[]>([]);
@@ -298,7 +300,7 @@ export default function BillsPage() {
           action: "mark_paid",
           workspace_id: WORKSPACE_ID,
           bill_instance_id: b.id,
-          paid_at: todayStr(),
+          paid_at: paidDate,
         }),
       });
       const payload = await response.json().catch(() => ({}));
@@ -446,7 +448,7 @@ export default function BillsPage() {
           <>
             <button
               className="btn btn-sm h-8 min-h-8 rounded-full border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-700 shadow-none hover:border-emerald-300 hover:bg-emerald-100"
-              onClick={() => setPendingAction({ kind: "markPaid", bill: b })}
+              onClick={() => { setPaidDate(taipeiDate()); setPendingAction({ kind: "markPaid", bill: b }); }}
               disabled={b.status === "paid" || markingPaidId === b.id}
             >
               <CheckCircle2 className="h-4 w-4" />
@@ -793,7 +795,7 @@ export default function BillsPage() {
                   <div><dt className="text-xs text-slate-500">應繳金額</dt><dd className="mt-1 font-bold">{detailing.amount_due == null ? "未記錄" : `$${n(detailing.amount_due).toLocaleString()}`}</dd></div>
                   <div><dt className="text-xs text-slate-500">到期日</dt><dd className="mt-1">{detailing.due_date || "未記錄"}</dd></div>
                   <div className="col-span-2"><dt className="text-xs text-slate-500">帳期區間</dt><dd className="mt-1">{detailing.billing_start || "未記錄"} ～ {detailing.billing_end || "未記錄"}</dd></div>
-                  <div className="col-span-2"><dt className="text-xs text-slate-500">繳費日期</dt><dd className="mt-1">{detailing.paid_at && Number.isFinite(Date.parse(detailing.paid_at)) ? new Date(detailing.paid_at).toLocaleString("zh-TW", { timeZone: "Asia/Taipei" }) : "未記錄"}</dd></div>
+                  <div className="col-span-2"><dt className="text-xs text-slate-500">繳費日期</dt><dd className="mt-1">{detailing.paid_at && Number.isFinite(Date.parse(detailing.paid_at)) ? new Date(detailing.paid_at).toLocaleDateString("zh-TW", { timeZone: "Asia/Taipei" }) : "未記錄"}</dd></div>
                   <div className="col-span-2"><dt className="text-xs text-slate-500">繳款方式</dt><dd className="mt-1">{detailing.payment_mode === "status_only" ? "僅標記已繳（不重複記帳）" : "付款並記帳"}</dd></div>
                 </dl>}
                 {detailing.status !== "paid" && <label className="form-control">
@@ -849,7 +851,14 @@ export default function BillsPage() {
           busy={confirmBusy}
           onConfirm={confirmBillAction}
           onOpenChange={(open) => !open && setPendingAction(null)}
-        />
+        >
+          {pendingAction?.kind === "markPaid" && (
+            <label className="block text-sm font-bold text-slate-700">
+              實際繳款日
+              <input type="date" className="input input-bordered mt-1 w-full rounded-xl" value={paidDate} max={taipeiDate()} disabled={confirmBusy} onChange={(e) => setPaidDate(e.target.value)} />
+            </label>
+          )}
+        </ConfirmActionDialog>
 
         {error && (<div className="toast toast-bottom toast-center"><div className="alert alert-error shadow-lg"><span>{error}</span></div></div>)}
       </div>

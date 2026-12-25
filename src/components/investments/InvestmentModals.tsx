@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { estimateTradingCosts, resolveDividendStatus } from "@/lib/investments";
+import { taipeiDate } from "@/lib/investment-provenance";
 import type {
   InvestmentAccount,
   InvestmentCorporateAction,
@@ -21,7 +22,7 @@ export type InvestmentModal =
   | { kind: "security"; row?: InvestmentSecurity };
 
 type Save = (resource: string, body: Record<string, unknown>, id?: string) => Promise<void>;
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => taipeiDate();
 const inputClass = "input input-bordered w-full rounded-lg";
 const selectClass = "select select-bordered w-full rounded-lg";
 const Label = ({ title, children, wide = false }: { title: string; children: ReactNode; wide?: boolean }) => <label className={wide ? "sm:col-span-2" : ""}><span className="mb-1 block text-xs font-bold text-slate-500">{title}</span>{children}</label>;
