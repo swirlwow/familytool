@@ -162,7 +162,7 @@ body:has(.calendar-ui) .family-bottom-nav a.active::before { background:#087c80 
 .investments-ui summary::-webkit-details-marker{display:none}
 .investments-ui details>summary:after{content:" ＋"}
 .investments-ui details[open]>summary:after{content:" −"}
-.family-shell .family-content :is(.investments-ui,.stickies-pilot,.sticky-detail-ui) select{appearance:none!important;background-image:none!important}
+.family-shell .family-content :is(.investments-ui,.stickies-pilot,.sticky-detail-ui) select{appearance:none!important}
 .family-shell .family-content :is(.investments-ui,.stickies-pilot,.sticky-detail-ui) input::-webkit-inner-spin-button{appearance:none}
 .family-shell .family-content .stickies-pilot section.app-panel:has(.sticky-list-toolbar){background:linear-gradient(110deg,#fff5dc,#fffaf1)!important;border-color:#edd8af!important}
 .family-shell .family-content .stickies-pilot .sticky-card{box-shadow:0 5px 12px #38306610!important;border-color:var(--tape)!important}

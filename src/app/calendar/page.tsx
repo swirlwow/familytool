@@ -238,6 +238,16 @@ export default function CalendarPage() {
   const [ym, setYm] = useState(monthKey(new Date()));
   const [weekAnchor, setWeekAnchor] = useState(ymd(new Date()));
 
+  // Set after mount: the page is prebuilt, so a date read while rendering would stay on the build day.
+  const [today, setToday] = useState("");
+  useEffect(() => {
+    const update = () => setToday(ymd(new Date()));
+    update();
+    const timer = setInterval(update, 60000);
+    document.addEventListener("visibilitychange", update);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", update); };
+  }, []);
+
   const queryRange = useMemo(() => {
     if (mode === "month") return monthRange(ym);
     return weekRangeByAnchor(weekAnchor);
@@ -692,7 +702,7 @@ export default function CalendarPage() {
                             return <div key={`empty-${wi}-${di}`} className="bg-slate-100/70" />;
                           }
 
-                          const isToday = c.date === ymd(new Date());
+                          const isToday = c.date === today;
                           return (
                             <div
                               key={c.date}
@@ -838,7 +848,7 @@ export default function CalendarPage() {
 
               <div className="calendar-week-grid grid grid-cols-1 gap-px sm:h-[calc(100%-36px)] sm:grid-cols-7">
                 {weekDays.map((d) => {
-                  const isToday = d === ymd(new Date());
+                  const isToday = d === today;
                   const todays = visibleNotes
                     .filter((n) => {
                       const r = noteRange(n);

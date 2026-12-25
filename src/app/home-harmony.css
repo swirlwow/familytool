@@ -67,3 +67,23 @@
   .home-tool-icon { width:48px; height:48px; margin-bottom:8px; }
   .home-tool-icon svg { width:30px; height:30px; }
 }
+/* Payments due soon, above the tool groups. */
+.home-upcoming { margin-top:14px; border:1px solid #f0dcae; border-radius:16px; background:#fffdf6; overflow:hidden; }
+.home-upcoming > header { display:flex; align-items:center; gap:9px; padding:4px 8px 4px 15px; background:#ffecc2; color:#6b4708; }
+.home-upcoming > header > svg { width:22px; height:22px; flex-shrink:0; }
+.home-upcoming h2 { margin:0; font-size:19px; font-weight:850; }
+.home-upcoming > header a { display:flex; align-items:center; gap:2px; min-height:44px; margin-left:auto; padding:0 8px; font-size:14px; font-weight:700; }
+.home-upcoming > header a svg { width:17px; height:17px; }
+.home-upcoming ul { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:0; padding:0; list-style:none; }
+.home-upcoming li + li { border-left:1px solid #f3e6c8; }
+.home-upcoming li a { display:flex; align-items:center; justify-content:space-between; gap:12px; height:100%; min-height:62px; padding:10px 15px; }
+.home-upcoming li a:hover { background:#fff7e3; }
+.home-upcoming-name { min-width:0; font-size:15px; font-weight:800; overflow-wrap:anywhere; }
+.home-upcoming-due { flex-shrink:0; text-align:right; }
+.home-upcoming li small { display:block; margin-top:2px; font-size:13px; font-weight:500; color:#52627c; }
+.home-upcoming li small.is-late { color:#be123c; font-weight:700; }
+.home-upcoming-message { margin:0; padding:14px 15px; font-size:14px; color:#52627c; }
+@media (max-width:700px) {
+  .home-upcoming ul { grid-template-columns:1fr; }
+  .home-upcoming li + li { border-left:0; border-top:1px solid #f3e6c8; }
+}

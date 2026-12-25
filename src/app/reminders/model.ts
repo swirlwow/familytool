@@ -158,3 +158,19 @@ export function reminders(
   }
   return rows.sort((a, b) => (a.days ?? 9999) - (b.days ?? 9999));
 }
+/** Bills and cards still to pay, most urgent first. Cards already paid to the minimum come after them. */
+export function upcomingPayments(rows: Reminder[]) {
+  return rows
+    .filter((r) => r.kind !== "回饋")
+    .sort(
+      (a, b) =>
+        Number(!!a.minimumMet) - Number(!!b.minimumMet) ||
+        (a.days ?? 9999) - (b.days ?? 9999),
+    );
+}
+export function dueText(r: Reminder) {
+  if (r.days === null) return "";
+  if (r.days === 0) return "今天到期";
+  if (r.days > 0) return "剩 " + r.days + " 天";
+  return r.kind === "回饋" ? "已到期" : "已過截止日 " + -r.days + " 天";
+}

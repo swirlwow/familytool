@@ -4,6 +4,7 @@ import { FinanceSubmission } from "@/lib/finance-submission";
 import "./bills-colors.css";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { LoadErrorNotice } from "@/components/ui/load-error-notice";
 import { WORKSPACE_ID } from "@/lib/appConfig";
 import { BillTemplateManager } from "@/components/bills/BillTemplateManager";
 import { AppModal } from "@/components/ui/app-modal";
@@ -107,8 +108,9 @@ export default function BillsPage() {
   const [view, setView] = useState<"bills" | "templates">("bills");
 
   const [ym, setYm] = useState(ymNow());
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(Boolean(WORKSPACE_ID));
+  const [billsFailed, setBillsFailed] = useState(false);
+  const [lookupsFailed, setLookupsFailed] = useState(false);
 
   const [rows, setRows] = useState<BillInstance[]>([]);
   const [search, setSearch] = useState("");
@@ -163,14 +165,14 @@ export default function BillsPage() {
   const loadBills = useCallback(async () => {
     if (!WORKSPACE_ID) return;
     setLoading(true);
-    setError(null);
     try {
       const res = await fetch(`/api/bills?workspace_id=${WORKSPACE_ID}&ym=${ym}`, { cache: "no-store" });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j?.error || "讀取失敗");
       setRows(Array.isArray(j?.data) ? j.data : []);
-    } catch (caught: unknown) {
-      setError(getErrorMessage(caught, "帳單讀取失敗"));
+      setBillsFailed(false);
+    } catch {
+      setBillsFailed(true);
       setRows([]);
     } finally {
       setLoading(false);
@@ -192,8 +194,9 @@ export default function BillsPage() {
       setPayMethods(Array.isArray(payloads[0]?.data) ? payloads[0].data : []);
       setPayers(Array.isArray(payloads[1]?.data) ? payloads[1].data : []);
       setCatsExpense(Array.isArray(payloads[2]?.data) ? payloads[2].data : []);
-    } catch (caught: unknown) {
-      toast({ variant: "destructive", title: "帳單選單讀取失敗", description: getErrorMessage(caught, "請稍後重新整理") });
+      setLookupsFailed(false);
+    } catch {
+      setLookupsFailed(true);
     }
   }, []);
 
@@ -570,6 +573,12 @@ export default function BillsPage() {
 
         {view === "bills" ? (
           <>
+        {(billsFailed || lookupsFailed) && <LoadErrorNotice
+          title={billsFailed ? "帳單讀取失敗" : "付款選單讀取失敗"}
+          description={billsFailed ? "目前無法確認這個月有沒有要繳的帳單。請檢查連線後重試。" : "付款人、付款方式與分類可能不完整。請重試後再登記付款。"}
+          busy={loading}
+          onRetry={() => { void loadBills(); if (lookupsFailed) void loadLookups(); }}
+        />}
         <div className="bills-color-summary grid grid-cols-1 gap-3 lg:grid-cols-[280px_minmax(0,1fr)]">
           <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
               <div className="mb-2 flex items-center gap-2">
@@ -588,19 +597,19 @@ export default function BillsPage() {
               <div className="summary-grid grid h-full grid-cols-2 sm:grid-cols-4">
                 <div className="flex min-h-20 flex-col justify-center px-4 py-3">
                   <div className="mb-1 text-xs font-bold text-slate-400"><Receipt className="bill-summary-icon" aria-hidden="true" />應繳</div>
-                  <div className="text-xl font-black tabular-nums text-slate-800">${summary.due.toLocaleString()}</div>
+                  <div className="text-xl font-black tabular-nums text-slate-800">{billsFailed ? "—" : `$${summary.due.toLocaleString()}`}</div>
                 </div>
                 <div className="flex min-h-20 flex-col justify-center border-l border-slate-100 px-4 py-3">
                   <div className="mb-1 text-xs font-bold text-emerald-600"><CheckCircle2 className="bill-summary-icon" aria-hidden="true" />已付</div>
-                  <div className="text-xl font-black tabular-nums text-emerald-600">${summary.paid.toLocaleString()}</div>
+                  <div className="text-xl font-black tabular-nums text-emerald-600">{billsFailed ? "—" : `$${summary.paid.toLocaleString()}`}</div>
                 </div>
                 <div className="flex min-h-20 flex-col justify-center border-t border-slate-100 px-4 py-3 sm:border-l sm:border-t-0">
                   <div className="mb-1 text-xs font-bold text-rose-500"><Clock className="bill-summary-icon" aria-hidden="true" />待付</div>
-                  <div className="text-xl font-black tabular-nums text-rose-500">${summary.remain.toLocaleString()}</div>
+                  <div className="text-xl font-black tabular-nums text-rose-500">{billsFailed ? "—" : `$${summary.remain.toLocaleString()}`}</div>
                 </div>
                 <div className="flex min-h-20 flex-col justify-center border-l border-t border-slate-100 px-4 py-3 sm:border-t-0">
                   <div className="mb-1 text-xs font-bold text-sky-600"><FilePenLine className="bill-summary-icon" aria-hidden="true" />待補資料</div>
-                  <div className="text-xl font-black tabular-nums text-sky-700">{summary.awaiting}</div>
+                  <div className="text-xl font-black tabular-nums text-sky-700">{billsFailed ? "—" : summary.awaiting}</div>
                 </div>
               </div>
           </section>
@@ -664,11 +673,11 @@ export default function BillsPage() {
               <LayoutList className="h-4 w-4 text-slate-400" />
               <h2 className="text-base font-black text-slate-800">帳單明細</h2>
             </div>
-            <span className="text-xs font-bold text-slate-500" role="status">顯示 {displayRows.length}／{rows.length} 筆</span>
+            <span className="text-xs font-bold text-slate-500" role="status">{billsFailed ? "未載入" : `顯示 ${displayRows.length}／${rows.length} 筆`}</span>
           </div>
 
           <div className="flex flex-wrap items-end gap-3 border-b border-slate-100 bg-white px-4 py-3">
-            <label className="min-w-48 flex-1 text-xs font-bold text-slate-600">搜尋帳單
+            <label className="min-w-40 flex-1 text-xs font-bold text-slate-600">搜尋帳單
               <input type="search" className="input input-bordered mt-1 h-10 min-h-0 w-full rounded-lg text-sm" placeholder="搜尋帳單名稱或備註" value={search} onChange={e => setSearch(e.target.value)} />
             </label>
             <label className="text-xs font-bold text-slate-600">狀態篩選
@@ -680,7 +689,7 @@ export default function BillsPage() {
             <p className="w-full text-xs text-slate-500">搜尋與篩選僅影響下方清單，上方金額仍為整個月份合計。待繳包含部分付款；逾期未繳不含待補資料與免繳帳單。</p>
           </div>
           {displayRows.length === 0 ? (
-            <div className="px-4 py-10 text-center text-sm font-bold text-slate-500">{rows.length === 0 ? "這個月份沒有帳單" : "沒有符合搜尋與篩選條件的帳單"}</div>
+            <div className="px-4 py-10 text-center text-sm font-bold text-slate-500">{billsFailed ? "帳單讀取失敗，請按上方的「重試」。" : rows.length === 0 ? (loading ? "讀取中…" : "這個月份沒有帳單") : "沒有符合搜尋與篩選條件的帳單"}</div>
           ) : (
             <>
               <div className="divide-y divide-slate-100 md:hidden">
@@ -929,7 +938,6 @@ export default function BillsPage() {
           )}
         </ConfirmActionDialog>
 
-        {error && (<div className="toast toast-bottom toast-center"><div className="alert alert-error shadow-lg"><span>{error}</span></div></div>)}
       </div>
     </main>
   );

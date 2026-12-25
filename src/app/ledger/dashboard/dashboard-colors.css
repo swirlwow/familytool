@@ -4,7 +4,7 @@
 .family-content .dashboard-ui .dashboard-filter-panel > .app-panel-header :is(span,svg) { color:#fff !important; }
 .dashboard-ui .dashboard-filter-panel > div { padding:12px 14px; }
 .dashboard-ui .dashboard-filters > div > div { color:#263d71 !important; }
-.dashboard-ui .dashboard-filters :is(input,select) { background:#fff !important; border-color:#ccdbee !important; height:40px; }
+.dashboard-ui .dashboard-filters :is(input,select) { background-color:#fff !important; border-color:#ccdbee !important; height:40px; }
 .dashboard-ui .dashboard-filter-panel > div > div:last-child > div:first-child { background:#e2f0ff; color:#25599c; padding:10px 12px; border-radius:7px; flex:1; }
 .family-content .dashboard-ui .dashboard-filter-panel button[title="重新讀取（明細）"] { background:#168cf4 !important; color:#fff !important; border:1px solid #168cf4 !important; border-radius:7px; }
 .family-content .dashboard-ui .dashboard-filter-panel button[title="重新讀取分類/付款人/付款方式"] { background:#e6f1ff !important; color:#0664c9 !important; border:1px solid #b8d7fc !important; border-radius:7px; }

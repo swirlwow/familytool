@@ -80,11 +80,14 @@ function SwipeableRow({ children, onEdit, onDelete }: { children: React.ReactNod
   const startY = useRef<number | null>(null);
   const currentX = useRef<number>(0);
   const isSwiping = useRef(false);
+  const suppressTap = useRef(false);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     startX.current = e.touches[0].clientX;
     startY.current = e.touches[0].clientY;
     isSwiping.current = false;
+    // A touch that swipes, or that closes an open row, must not also open the editor.
+    suppressTap.current = currentX.current !== 0;
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
@@ -95,6 +98,7 @@ function SwipeableRow({ children, onEdit, onDelete }: { children: React.ReactNod
     // 判斷是否為水平滑動 (排除垂直滾動)
     if (!isSwiping.current && Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) {
       isSwiping.current = true;
+      suppressTap.current = true;
     }
 
     if (isSwiping.current) {
@@ -179,6 +183,12 @@ function SwipeableRow({ children, onEdit, onDelete }: { children: React.ReactNod
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
+        onClick={(event) => {
+          if (suppressTap.current) { suppressTap.current = false; return; }
+          // The buttons inside the row handle their own taps; wider screens show them permanently.
+          if ((event.target as HTMLElement).closest("button") || !window.matchMedia("(max-width: 639px)").matches) return;
+          onEdit();
+        }}
       >
         {children}
       </div>
@@ -828,8 +838,17 @@ export default function LedgerPage() {
                         </button>
                       </div>
 
-                      {/* 📱 手機版：取消了原本右邊留白的 pr-8，因為現在不需要預留按鈕空間了，畫面更寬敞！ */}
-                      <div className="flex items-start gap-3 sm:gap-4 min-w-0 pr-0 sm:pr-28">
+                      {/* 手機版：點整列或這顆按鈕都能編輯，左右滑動仍可使用 */}
+                      <button
+                        type="button"
+                        className="absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center rounded-lg text-sky-700 sm:hidden"
+                        onClick={() => openEdit(r)}
+                        aria-label={`編輯 ${r.entry_date} ${r.merchant || catName(r.category_id) || "記帳"} $${Number(r.amount).toLocaleString()}`}
+                      >
+                        <Edit3 className="h-[18px] w-[18px]" aria-hidden="true" />
+                      </button>
+
+                      <div className="flex items-start gap-3 sm:gap-4 min-w-0 pr-9 sm:pr-28">
                         <div
                           className={`w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl flex items-center justify-center font-black text-sm sm:text-base shrink-0 border-2 ${
                             isExp
@@ -1169,6 +1188,13 @@ export default function LedgerPage() {
             </div>
 
             <div className="bg-slate-50 px-5 sm:px-8 py-4 flex justify-end gap-3 border-t border-slate-200 rounded-b-2xl sm:rounded-b-3xl">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm mr-auto rounded-xl font-bold text-rose-600 sm:hidden"
+                onClick={() => { setPendingDelete(editing); setEditing(null); }}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />刪除
+              </button>
               <button
                 className="btn btn-ghost btn-sm sm:btn-md rounded-xl text-slate-600 font-bold"
                 onClick={() => setEditing(null)}

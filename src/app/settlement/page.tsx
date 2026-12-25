@@ -24,6 +24,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { downloadInternalFile } from "@/lib/client/download";
 import { TextInputDialog } from "@/components/ui/text-input-dialog";
+import { LoadErrorNotice } from "@/components/ui/load-error-notice";
 import { SettlementNav } from "@/components/settlement/SettlementNav";
 import { PayerAvatar } from "@/components/settlement/PayerAvatar";
 import {
@@ -93,6 +94,10 @@ export default function SettlementPage() {
   const to = localDateString(new Date());
 
   const [loading, setLoading] = useState(false);
+  const [dataFailed, setDataFailed] = useState(false);
+  const [payersFailed, setPayersFailed] = useState(false);
+  // Names and amounts are both needed before any figure or repayment button can be trusted.
+  const loadFailed = dataFailed || payersFailed;
 
   const [offsets,setOffsets]=useState<MutualOffset[]>([]);
   const [credits,setCredits]=useState<CreditRow[]>([]);
@@ -178,9 +183,15 @@ export default function SettlementPage() {
 
   async function loadPayers() {
     if (!WORKSPACE_ID) return;
-    const res = await fetch(`/api/payers?workspace_id=${WORKSPACE_ID}`, { cache: "no-store" });
-    const j = await res.json().catch(() => ({}));
-    setPayers(Array.isArray(j?.data) ? j.data : []);
+    try {
+      const res = await fetch(`/api/payers?workspace_id=${WORKSPACE_ID}`, { cache: "no-store" });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error();
+      setPayers(Array.isArray(j?.data) ? j.data : []);
+      setPayersFailed(false);
+    } catch {
+      setPayersFailed(true);
+    }
   }
 
   async function loadSettlement() {
@@ -194,7 +205,7 @@ export default function SettlementPage() {
 
       const j = await res.json().catch(() => ({}));
       if (!res.ok) {
-        showError("讀取失敗", j?.error || `HTTP ${res.status}`);
+        setDataFailed(true);
         setNet([]);
         setRecent([]);
         setSplits([]);
@@ -204,6 +215,7 @@ export default function SettlementPage() {
         return;
       }
 
+      setDataFailed(false);
       setNet(Array.isArray(j.net) ? j.net : []);
       setRecent(Array.isArray(j.recent_settlements) ? j.recent_settlements : []);
       setSplits(Array.isArray(j.splits) ? j.splits : []);
@@ -231,8 +243,8 @@ export default function SettlementPage() {
         next[s.split_id] = s.remaining_amount;
       }
       setSettleInput(next);
-    } catch (e: any) {
-      showError("讀取失敗", e?.message || "未知錯誤");
+    } catch {
+      setDataFailed(true);
       setNet([]);
       setRecent([]);
       setSplits([]);
@@ -256,6 +268,11 @@ export default function SettlementPage() {
     loadSettlement();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [payers.length]);
+
+  function reload() {
+    if (payersFailed) void loadPayers();
+    void loadSettlement();
+  }
 
   function exportReconciliation(settlementId?: string) {
     const qs = new URLSearchParams({
@@ -509,6 +526,12 @@ export default function SettlementPage() {
             <Download className="h-4 w-4" aria-hidden="true" />匯出對帳
           </button>
         </div>
+        {loadFailed && <LoadErrorNotice
+          title="拆帳資料讀取失敗"
+          description="目前無法確認待結清的金額，請先不要還款。請檢查連線後重試。"
+          busy={loading}
+          onRetry={reload}
+        />}
         <div className="settlement-overview grid grid-cols-1 gap-3 lg:grid-cols-[280px_minmax(0,1fr)]">
           {/* Control Panel */}
           <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
@@ -530,7 +553,7 @@ export default function SettlementPage() {
                 </span>
                 <button
                   className="flex items-center gap-1 text-amber-600 hover:text-amber-700 font-bold transition-colors"
-                  onClick={loadSettlement}
+                  onClick={reload}
                   disabled={loading}
                 >
                   <RefreshCw className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} />
@@ -548,9 +571,9 @@ export default function SettlementPage() {
                     </span>
                   </div>
                   <div className="text-xl font-black tabular-nums text-slate-800">
-                    ${totals.split_amount.toLocaleString()}
+                    {loadFailed ? "—" : `$${totals.split_amount.toLocaleString()}`}
                   </div>
-                  <div className="text-xs text-slate-400 mt-1">{splits.length} 筆記錄</div>
+                  <div className="text-xs text-slate-400 mt-1">{loadFailed ? "未載入" : `${splits.length} 筆記錄`}</div>
                 </div>
 
                 <div className="flex min-h-24 flex-col justify-center border-l border-slate-100 px-4 py-3">
@@ -560,12 +583,12 @@ export default function SettlementPage() {
                     </span>
                   </div>
                   <div className="text-xl font-black tabular-nums text-blue-700">
-                    ${totals.pre_settlement_amount.toLocaleString()}
+                    {loadFailed ? "—" : `$${totals.pre_settlement_amount.toLocaleString()}`}
                   </div>
                   <div className="text-xs text-slate-400 mt-1">
                     {preSettlementSuggestions[0]
                       ? `${nameOf(preSettlementSuggestions[0].debtor_id)} → ${nameOf(preSettlementSuggestions[0].creditor_id)}`
-                      : "雙向互抵後"}
+                      : loadFailed ? "未載入" : "雙向互抵後"}
                   </div>
                 </div>
 
@@ -579,7 +602,7 @@ export default function SettlementPage() {
                     </span>
                   </div>
                   <div className="mt-2 text-xl font-black tabular-nums text-emerald-700">
-                    ${totals.settled_amount.toLocaleString()}
+                    {loadFailed ? "—" : `$${totals.settled_amount.toLocaleString()}`}
                   </div>
                   <div className="mt-1 text-xs font-medium text-emerald-700/70">依結算紀錄加總</div>
                 </div>
@@ -594,18 +617,19 @@ export default function SettlementPage() {
                     </span>
                   </div>
                   <div className="mt-2 text-xl font-black tabular-nums text-amber-700">
-                    ${totals.remaining_amount.toLocaleString()}
+                    {loadFailed ? "—" : `$${totals.remaining_amount.toLocaleString()}`}
                   </div>
                   <div className="mt-1 truncate text-xs font-medium text-amber-700/70">
                     {suggestions[0]
                       ? `${nameOf(suggestions[0].debtor_id)} 付給 ${nameOf(suggestions[0].creditor_id)}`
-                      : "已互抵完成"}
+                      : loadFailed ? "未載入" : "已互抵完成"}
                   </div>
                 </div>
               </div>
           </div>
         </div>
 
+        {!loadFailed && <>
         <OffsetPanel rows={offsets} lines={splits} nameOf={nameOf}/>
         <CreditPanel rows={credits} payers={payers} suggestions={suggestions} open={requestLumpSumRepayment} busy={loading}/>
         {diagnostics.unassigned_amount>0&&<p role="status" className="rounded-xl bg-amber-50 p-3 text-amber-900">已有 {diagnostics.unassigned_amount.toLocaleString()} 元還款計入淨額，但未連結個別明細。請依淨額核對後再結清，避免重複付款。</p>}
@@ -1038,6 +1062,8 @@ export default function SettlementPage() {
             </div>
           </div>
         </div>
+
+        </>}
 
         {/* Global Loading Overlay */}
         {loading && (

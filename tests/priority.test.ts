@@ -1,7 +1,7 @@
 import {it,expect} from 'vitest';
 import {BACKUP_TABLES,makeBackup} from '../src/lib/backup-format';
 import {previewRows,readBackup} from '../src/lib/restore-preview';
-import {reminders,reminderSection} from '../src/app/reminders/model';
+import {dueText,reminders,reminderSection,upcomingPayments} from '../src/app/reminders/model';
 import type {Bill} from '../src/app/cards/model';
 it("compares by row ID and refuses invalid or unrelated backup files",async()=>{
  const empty=Object.fromEntries(BACKUP_TABLES.family.map(t=>[t,[]]));
@@ -59,4 +59,12 @@ it("still hides rewards 30 days after they expire",()=>{
  const rule=(to:string)=>({"me/ts/shop":{to}});
  const has=(to:string)=>reminders("2026-12-26",[],[],rule(to)).some(r=>r.name.includes("自訂"));
  expect([has("2026-11-26"),has("2026-11-25")]).toEqual([true,false]);
+});
+it("lists payments for the home page by urgency, without rewards",()=>{
+  const row=(name:string,days:number|null,extra={})=>({name,days,date:"",href:"",kind:"帳單" as const,...extra});
+  const rows=upcomingPayments([
+    row("待補",null),row("已繳最低",-9,{minimumMet:true}),row("回饋",0,{kind:"回饋"}),row("今天",0),row("逾期",-3),row("下週",7)
+  ]);
+  expect(rows.map(r=>r.name)).toEqual(["逾期","今天","下週","待補","已繳最低"]);
+  expect(rows.map(dueText)).toEqual(["已過截止日 3 天","今天到期","剩 7 天","","已過截止日 9 天"]);
 });

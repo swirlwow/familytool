@@ -61,6 +61,16 @@ const NAV_GROUPS = [
   },
 ];
 
+/** The menu group that contains the page being shown. */
+function groupOf(pathname: string) {
+  return NAV_GROUPS.find((group) => group.items.some(({ href }) => isActiveHref(href, pathname)))?.title;
+}
+
+function isActiveHref(href: string, pathname: string) {
+  if (href === "/settings/categories") return ["/settings/categories", "/settings/payment-methods", "/settings/merchants", "/settings/payers"].includes(pathname);
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -69,7 +79,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const canCollapseSidebar = pathname === "/calendar";
   const isSidebarCollapsed = canCollapseSidebar && sidebarCollapsed;
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => new Set());
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => {
+    const group = groupOf(pathname);
+    return new Set(group ? [group] : []);
+  });
+  const [shownPath, setShownPath] = useState(pathname);
+  if (shownPath !== pathname) {
+    // Moving to another page opens its group; groups the person opened or closed are otherwise left alone.
+    setShownPath(pathname);
+    const group = groupOf(pathname);
+    if (group && !expandedGroups.has(group)) setExpandedGroups(new Set(expandedGroups).add(group));
+  }
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => setUser(user));
@@ -93,11 +113,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const isActive = (href: string) => {
-    if (href === "/settings/categories") return ["/settings/categories", "/settings/payment-methods", "/settings/merchants", "/settings/payers"].includes(pathname);
-    if (href === "/") return pathname === "/";
-    return pathname === href || pathname.startsWith(`${href}/`);
-  };
+  const isActive = (href: string) => isActiveHref(href, pathname);
 
   const toggleGroup = (title: string) => setExpandedGroups((current) => {
     const next = new Set(current);
