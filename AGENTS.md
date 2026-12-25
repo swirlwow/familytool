@@ -13,11 +13,3 @@
 - 完成時更新 Git 中的接續文件，明確記錄測試、剩餘事項及部署狀態；不在文件中保存秘密。
 
 使用者當次明確指示優先於本文件。GitHub 私有儲存庫仍需透過使用者授權的帳號／連接工具讀取，不應為方便 AI 存取而改為公開。
-
-<!-- BEGIN:nextjs-agent-upgrade -->
-
-## Next.js upgrade reminders
-
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
-
-<!-- END:nextjs-agent-upgrade -->
