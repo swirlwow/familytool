@@ -20,7 +20,7 @@ export const BACKUP_TABLES = {
     "payment_methods",
     "payments",
     "settlements",
-    "settlement_items",
+    "settlement_items","settlement_offsets",
     "settlement_split_links",
     "stickies",
     "sticky_items",
@@ -47,7 +47,7 @@ export const BACKUP_TABLES = {
   ]
 } as const;
 export type BackupKind = keyof typeof BACKUP_TABLES;
-export type Backup = {format:string;version:2|3|4;exported_at:string;scope_id:string;workspace_id?:string;counts:Record<string,number>;checksums:Record<string,string>;tables:Record<string,Record<string,unknown>[]>;excludes:string[]};
+export type Backup = {format:string;version:2|3|4|5;exported_at:string;scope_id:string;workspace_id?:string;counts:Record<string,number>;checksums:Record<string,string>;tables:Record<string,Record<string,unknown>[]>;excludes:string[]};
 export function canonical(value:unknown):string {
   if(Array.isArray(value)) return '['+value.map(canonical).join(',')+']';
   if(value!==null&&typeof value==='object') return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical((value as Record<string,unknown>)[key])).join(',')+'}';
@@ -59,9 +59,9 @@ export async function digest(value:unknown) {
 }
 function tableNames(kind:BackupKind,version:number): readonly string[] {
   if(kind!=='family')return BACKUP_TABLES[kind];
-  return BACKUP_TABLES.family.filter(t=>(version>=4||!['library_entries','card_books'].includes(t))&&(version!==2||t!=='shopping_purchases'));
+  return BACKUP_TABLES.family.filter(t=>(version>=5||t!=="settlement_offsets")&&(version>=4||!['library_entries','card_books'].includes(t))&&(version!==2||t!=='shopping_purchases'));
 }
-function checkTables(kind:BackupKind,tables:Backup['tables'],version=kind==='family'?4:2) {
+function checkTables(kind:BackupKind,tables:Backup['tables'],version=kind==='family'?5:2) {
   if(!tables||Object.keys(tables).sort().join('|')!==[...tableNames(kind,version)].sort().join('|')) throw new Error('備份資料表不完整');
   for(const table of tableNames(kind,version)) {
     const rows=tables[table];
@@ -79,11 +79,11 @@ export async function makeBackup(kind:BackupKind,scope:string,tables:Backup['tab
   checkTables(kind,tables);
   const counts:Record<string,number>={},checksums:Record<string,string>={};
   for(const table of BACKUP_TABLES[kind]) {counts[table]=tables[table].length;checksums[table]=await digest(tables[table]);}
-  return {format:kind==='family'?'familytool-backup':'shift-tool-backup',version:kind==='family'?4:2,exported_at:new Date().toISOString(),scope_id:scope,...(kind==='family'?{workspace_id:scope}:{}),counts,checksums,tables,excludes:['auth credentials and sessions','platform secrets and configuration','external attachments and linked files']};
+  return {format:kind==='family'?'familytool-backup':'shift-tool-backup',version:kind==='family'?5:2,exported_at:new Date().toISOString(),scope_id:scope,...(kind==='family'?{workspace_id:scope}:{}),counts,checksums,tables,excludes:['auth credentials and sessions','platform secrets and configuration','external attachments and linked files']};
 }
 export async function verifyBackup(value:unknown,kind:BackupKind,expectedScope?:string):Promise<Backup> {
   const b=value as Backup;
-  if(!b||(b.version!==2 && !(kind==='family' && (b.version===3||b.version===4)))||b.format!==(kind==='family'?'familytool-backup':'shift-tool-backup')||typeof b.scope_id!=='string'||!b.scope_id||!Number.isFinite(Date.parse(b.exported_at))||(expectedScope&&b.scope_id!==expectedScope)) throw new Error('備份內容不完整或版本／帳戶不符');
+  if(!b||(b.version!==2 && !(kind==='family' && (b.version===3||b.version===4||b.version===5)))||b.format!==(kind==='family'?'familytool-backup':'shift-tool-backup')||typeof b.scope_id!=='string'||!b.scope_id||!Number.isFinite(Date.parse(b.exported_at))||(expectedScope&&b.scope_id!==expectedScope)) throw new Error('備份內容不完整或版本／帳戶不符');
   checkTables(kind,b.tables,b.version);
   for(const table of tableNames(kind,b.version)) if(b.counts?.[table]!==b.tables[table].length||b.checksums?.[table]!==await digest(b.tables[table])) throw new Error('備份筆數或校驗碼不符');
   return b;

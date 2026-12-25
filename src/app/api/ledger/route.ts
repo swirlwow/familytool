@@ -1,3 +1,5 @@
+import { getOffsets } from "@/services/settlement/offsets";
+import { offsetLegs } from "@/lib/settlementAllocations";
 import { allocations } from "@/lib/settlementAllocations";
 import { readAllPages } from '@/lib/read-all-pages';
 import { NextResponse } from "next/server";
@@ -69,7 +71,7 @@ export async function GET(req: Request) {
         return apiInternalError(itemError, { context: "Load settlement allocations", data: [] });
       }
 
-      allocatedBySplit = allocations(items || []).bySplit;
+      allocatedBySplit = allocations([...(items || []),...offsetLegs(await getOffsets(workspace_id))]).bySplit;
     }
 
     const enriched = entries.map((entry) => {

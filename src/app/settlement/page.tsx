@@ -1,4 +1,6 @@
 "use client";
+import { OffsetPanel } from "@/components/settlement/OffsetPanel";
+import type { MutualOffset } from "@/lib/settlementAllocations";
 import { CreditPanel } from "@/components/settlement/CreditPanel";
 import type {CreditRow} from "@/lib/prepaid";
 import { FinanceSubmission } from "@/lib/finance-submission";
@@ -92,6 +94,7 @@ export default function SettlementPage() {
 
   const [loading, setLoading] = useState(false);
 
+  const [offsets,setOffsets]=useState<MutualOffset[]>([]);
   const [credits,setCredits]=useState<CreditRow[]>([]);
   const [payers, setPayers] = useState<Payer[]>([]);
   const payerMap = useMemo(() => {
@@ -195,7 +198,7 @@ export default function SettlementPage() {
         setNet([]);
         setRecent([]);
         setSplits([]);
-        setCredits([]);setSettledItems([]);
+        setOffsets([]);setCredits([]);setSettledItems([]);
         setTotals({ split_amount: 0, pre_settlement_amount: 0, settled_amount: 0, remaining_amount: 0 });
         setSettleInput({});
         return;
@@ -204,6 +207,7 @@ export default function SettlementPage() {
       setNet(Array.isArray(j.net) ? j.net : []);
       setRecent(Array.isArray(j.recent_settlements) ? j.recent_settlements : []);
       setSplits(Array.isArray(j.splits) ? j.splits : []);
+      setOffsets(Array.isArray(j.offsets)?j.offsets:[]);
       setCredits(Array.isArray(j.credits)?j.credits:[]);
       setSettledItems(Array.isArray(j.settled_items) ? j.settled_items : []);
       setSuggestions(Array.isArray(j.suggestions) ? j.suggestions : []);
@@ -232,7 +236,7 @@ export default function SettlementPage() {
       setNet([]);
       setRecent([]);
       setSplits([]);
-      setCredits([]);setSettledItems([]);
+      setOffsets([]);setCredits([]);setSettledItems([]);
       setSuggestions([]);
       setPreSettlementSuggestions([]);
       setTotals({ split_amount: 0, pre_settlement_amount: 0, settled_amount: 0, remaining_amount: 0 });
@@ -602,6 +606,7 @@ export default function SettlementPage() {
           </div>
         </div>
 
+        <OffsetPanel rows={offsets} lines={splits} nameOf={nameOf}/>
         <CreditPanel rows={credits} payers={payers} suggestions={suggestions} open={requestLumpSumRepayment} busy={loading}/>
         {diagnostics.unassigned_amount>0&&<p role="status" className="rounded-xl bg-amber-50 p-3 text-amber-900">已有 {diagnostics.unassigned_amount.toLocaleString()} 元還款計入淨額，但未連結個別明細。請依淨額核對後再結清，避免重複付款。</p>}
         {diagnostics.overallocated_split_count > 0 && (

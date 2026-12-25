@@ -1,3 +1,5 @@
+import { getOffsets } from "@/services/settlement/offsets";
+import { offsetLegs } from "@/lib/settlementAllocations";
 import { creditSummary } from "@/lib/prepaid";
 import { allocations, posted, reconcileBalances } from "@/lib/settlementAllocations";
 // src/services/settlement/summary.ts
@@ -52,7 +54,7 @@ async function loadSplitLines(params: {
       if (creditor_id === debtor_id) return null;
       if (split_amount <= 0) return null;
 
-      return { label: [e.merchant,e.consumption_content?.replace(/^Bill payment: /,"")].filter(Boolean).join(" · "), split_id, entry_id, entry_date, creditor_id, debtor_id, split_amount };
+      return { label: [e.merchant,e.consumption_content?.replace(/^Bill payment: /,"")].filter(Boolean).join(" · ") || e.ledger_categories?.name, split_id, entry_id, entry_date, creditor_id, debtor_id, split_amount };
     })
     .filter(Boolean) as Array<{
     label:string;
@@ -93,7 +95,8 @@ export async function getSettlementSummary(params: { workspace_id: string; from:
     to,
   })) as SettlementHeader[];
   const settled_items = (await getSettledItemsForUI({ workspace_id, to })).filter(posted);
-  const allocation = allocations(settled_items);
+  const offsets=await getOffsets(workspace_id,to);
+  const allocation = allocations([...settled_items,...offsetLegs(offsets)]);
   const splitLines = await loadSplitLines({ workspace_id, from, to, bySplit:allocation.bySplit });
 
   const edges: SplitEdge[] = splitLines
@@ -135,6 +138,7 @@ export async function getSettlementSummary(params: { workspace_id: string; from:
   };
 
   return {
+    offsets,
     credits,
     net,
     suggestions,

@@ -69,3 +69,20 @@ export function reconcileBalances(
     }
   return { edges, unassigned, bySplit };
 }
+
+export type MutualOffset = {
+  id: string;
+  a_id: string;
+  b_id: string;
+  amount: number;
+  effective_date: string;
+};
+// Expand both legs for split status only. Neither leg is a cash receipt.
+export function offsetLegs(rows: MutualOffset[]) {
+  return rows.flatMap((o) =>
+    [o.a_id, o.b_id].map((split_id) => ({
+      split_id,
+      amount: Number(o.amount),
+    })),
+  );
+}

@@ -81,17 +81,15 @@ it("protects library attachments and card records and still accepts v2/v3", asyn
     },
   ];
   const b = await makeBackup("family", "work", tables);
-  expect(b.version).toBe(4);
+  expect(b.version).toBe(5);
   expect(
     (await verifyBackup(JSON.parse(JSON.stringify(b)), "family")).tables,
   ).toEqual(tables);
-  for (const version of [2, 3]) {
+  for (const version of [2, 3, 4]) {
     const legacy = structuredClone(b);
-    legacy.version = version as 2 | 3;
+    legacy.version = version as 2 | 3 | 4;
     for (const k of [
-      "library_entries",
-      "card_books",
-      ...(version === 2 ? ["shopping_purchases"] : []),
+      "settlement_offsets", ...(version<4?["library_entries","card_books"]:[]), ...(version === 2 ? ["shopping_purchases"] : []),
     ]) {
       delete legacy.tables[k];
       delete legacy.checksums[k];

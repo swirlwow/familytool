@@ -1,3 +1,5 @@
+import { getOffsets } from "@/services/settlement/offsets";
+import { offsetLegs } from "@/lib/settlementAllocations";
 import { allocations,posted } from "@/lib/settlementAllocations";
 import { readAllPages } from '@/lib/read-all-pages';
 import { supabase } from "@/lib/supabaseClient";
@@ -102,7 +104,7 @@ export async function getSettlementReconciliation(params: {
   const settlementMap = new Map(settlements.map((row) => [String(row.id), row]));
   const splitMap = new Map(allSplits.map((row) => [String(row.id), row]));
 
-  const allocatedBySplit = allocations(allItems).bySplit;
+  const allocatedBySplit = allocations([...allItems,...offsetLegs(await getOffsets(workspace_id))]).bySplit;
   const itemCountBySplit = new Map<string, number>();
   for (const item of allItems) {
     const splitId = String(item.split_id || "");

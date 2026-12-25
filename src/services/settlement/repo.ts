@@ -17,7 +17,7 @@ export async function getSplitsInRange(params: { workspace_id: string; from: str
         id,
         payer_id,
         entry_date,
-        merchant, consumption_content,
+        merchant, consumption_content, ledger_categories(name),
         type,
         workspace_id
       )
