@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,6 +16,7 @@ type ConfirmActionDialogProps = {
   open: boolean;
   title: string;
   description?: string;
+  children?: ReactNode;
   confirmLabel?: string;
   busy?: boolean;
   destructive?: boolean;
@@ -26,6 +28,7 @@ export function ConfirmActionDialog({
   open,
   title,
   description,
+  children,
   confirmLabel = "確認",
   busy = false,
   destructive = false,
@@ -43,6 +46,7 @@ export function ConfirmActionDialog({
             </AlertDialogDescription>
           ) : null}
         </AlertDialogHeader>
+        {children}
         <AlertDialogFooter className="mt-2 gap-2 sm:gap-0">
           <AlertDialogCancel disabled={busy} className="rounded-xl">
             取消

@@ -185,7 +185,6 @@ export default function StickyDetailPage() {
       if (!res.ok) throw new Error(j.error || "儲存失敗");
 
       toast({ title: "已儲存" });
-      await load();
     } catch (e: any) {
       toast({ variant: "destructive", title: "儲存失敗", description: e.message });
     } finally {
@@ -226,8 +225,15 @@ export default function StickyDetailPage() {
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || "新增項目失敗");
 
-      setNewText("");
-      await load();
+      const itemId = String(j?.data?.id || "");
+      if (!itemId) throw new Error("項目已送出，請重新整理確認");
+
+      // 只更新清單；重新載入整張便條會蓋掉尚未儲存的標題與內文
+      setItems((prev) => [
+        ...prev,
+        { id: itemId, sticky_id: id, text: t, is_done: false, sort: Math.max(0, ...prev.map((x) => x.sort)) + 1 },
+      ]);
+      setNewText((current) => (current === text ? "" : current));
     } catch (e: any) {
       toast({ variant: "destructive", title: "新增失敗", description: e.message });
     }
@@ -279,7 +285,7 @@ export default function StickyDetailPage() {
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || "刪除項目失敗");
 
-      await load();
+      setItems((prev) => prev.filter((x) => x.id !== itemId));
     } catch (e: any) {
       toast({ variant: "destructive", title: "刪除失敗", description: e.message });
     } finally {

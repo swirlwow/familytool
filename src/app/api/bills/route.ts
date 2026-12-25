@@ -3,6 +3,7 @@ import { readAllPages } from '@/lib/read-all-pages';
 import { NextResponse } from "next/server";
 import { apiError, apiInternalError, apiOperationError, parseJson } from "@/lib/api/http";
 import { supabase } from "@/lib/supabaseClient";
+import { taipeiDate, validQuoteDate } from "@/lib/investment-provenance";
 import { parseBillAmount, validBillNote } from "@/lib/bills";
 
 
@@ -247,15 +248,16 @@ export async function POST(req: Request) {
       if (amountDue <= 0) return apiError("本期應繳 0 元，無需標記付款");
       if (bill.status === "paid") return NextResponse.json({ success: true, already_paid: true });
 
-      const paidAt = paid_at ? new Date(String(paid_at)) : new Date();
-      if (Number.isNaN(paidAt.getTime())) return apiError("付款日期格式錯誤");
+      const paidDate = paid_at === undefined ? taipeiDate() : String(paid_at ?? "");
+      if (!validQuoteDate(paidDate)) return apiError("請選擇正確的繳款日期");
+      if (paidDate > taipeiDate()) return apiError("繳款日期不能晚於今天");
 
       const { data: updated, error } = await supabase
         .from("bill_instances")
         .update({
           paid_total: amountDue,
           status: "paid",
-          paid_at: paidAt.toISOString(),
+          paid_at: `${paidDate}T00:00:00+08:00`,
         })
         .eq("workspace_id", workspace_id)
         .eq("id", bill_instance_id)

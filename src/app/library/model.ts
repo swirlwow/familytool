@@ -36,6 +36,12 @@ export const blank: Entry = {
   updated_at: "",
   revision: 0,
 };
+/** True once the form differs from what was opened, so closing it would lose input. */
+export function changed(draft: Entry, opened: Entry) {
+  return (
+    ["folder", "title", "category", "body", "tags", "url", "filename", "cover"] as const
+  ).some((k) => (draft[k] ?? "") !== (opened[k] ?? ""));
+}
 export function fromNote(n: Note): Entry {
   return {
     ...blank,
