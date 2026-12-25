@@ -5,7 +5,13 @@ import Link from "next/link";
 import { WORKSPACE_ID } from "@/lib/appConfig";
 import { supabase } from "@/lib/supabaseClient";
 import { book } from "../cards/model";
-import { taipeiDay, reminders, type Reminder } from "./model";
+import {
+  taipeiDay,
+  reminders,
+  reminderSection,
+  reminderSections,
+  type Reminder,
+} from "./model";
 const icons = { 帳單: Receipt, 信用卡: CreditCard, 回饋: Gift };
 const colors = {
   帳單: "bg-sky-100 text-sky-800",
@@ -25,8 +31,6 @@ export default function Reminders() {
   useEffect(() => {
     let active = true;
     setMessage("讀取中…");
-    const date = (delta: number) =>
-      new Date(Date.parse(day) + 86400000 * delta).toISOString().slice(0, 10);
     async function load() {
       const {
         data: { user },
@@ -37,8 +41,7 @@ export default function Reminders() {
           "/api/bills?" +
             new URLSearchParams({
               workspace_id: WORKSPACE_ID,
-              from: date(-30),
-              to: date(30),
+              scope: "reminders",
             }),
           { cache: "no-store" },
         ),
@@ -95,7 +98,7 @@ export default function Reminders() {
               到期提醒
             </h1>
             <p className="mt-2 text-sm text-amber-950">
-              台灣日期 {day} · 前後 30 天內有到期日的項目
+              台灣日期 {day} · 未繳帳單持續顯示到繳清，並列出未來 30 天到期的項目
             </p>
           </div>
           <button
@@ -121,7 +124,7 @@ export default function Reminders() {
           ))}
         </div>
         <p className="text-sm text-slate-600">
-          信用卡顯示本期尚未繳清的金額，只扣除實際繳款。帳單和卡費分列，可能有同一筆支出。回饋依工具內已登錄的規則顯示。
+          每張信用卡只提醒最新一期，舊期餘額已併入下期。金額只扣除實際繳款。帳單和卡費分列，可能有同一筆支出。回饋依工具內已登錄的規則顯示，過期 30 天後隱藏。
         </p>
         {message && (
           <p role="status" className="rounded-xl bg-amber-50 p-4">
@@ -129,12 +132,10 @@ export default function Reminders() {
           </p>
         )}
         {!message && !visible.length && (
-          <p className="p-6">這段期間沒有符合篩選的提醒。</p>
+          <p className="p-6">目前沒有符合篩選的提醒。</p>
         )}
-        {["今天到期", "未來 30 天", "過去 30 天"].map((title, i) => {
-          const list = visible.filter((r) =>
-            i === 0 ? r.days === 0 : i === 1 ? r.days > 0 : r.days < 0,
-          );
+        {reminderSections.map((title) => {
+          const list = visible.filter((r) => reminderSection(r) === title);
           return list.length ? (
             <section
               key={title}
@@ -163,28 +164,40 @@ export default function Reminders() {
                     <span className="min-w-32 flex-1 break-words font-bold">
                       {r.name}
                       <small className="mt-1 block text-sm font-normal">
-                        {r.date}
+                        {r.date || "截止日待補"}
                       </small>
                     </span>
-                    <span className="text-right">
+                    <span className="ml-auto text-right">
                       {r.amount !== undefined && (
                         <strong className="block">
                           ${r.amount.toLocaleString("en-US")}
                         </strong>
                       )}
-                      <span
-                        className={
-                          r.days <= 0 ? "text-rose-700" : "text-teal-800"
-                        }
-                      >
-                        {r.days === 0
-                          ? "今天到期"
-                          : r.days > 0
-                            ? "剩 " + r.days + " 天"
-                            : r.kind === "回饋"
-                              ? "已到期"
-                              : "已過截止日 " + -r.days + " 天"}
-                      </span>
+                      {r.partial && (
+                        <span className="block text-sm text-slate-600">
+                          部分付款，剩餘應繳
+                        </span>
+                      )}
+                      {r.needsDetails && (
+                        <span className="block text-sm font-bold text-orange-800">
+                          待補資料
+                        </span>
+                      )}
+                      {r.days !== null && (
+                        <span
+                          className={
+                            r.days <= 0 ? "text-rose-700" : "text-teal-800"
+                          }
+                        >
+                          {r.days === 0
+                            ? "今天到期"
+                            : r.days > 0
+                              ? "剩 " + r.days + " 天"
+                              : r.kind === "回饋"
+                                ? "已到期"
+                                : "已過截止日 " + -r.days + " 天"}
+                        </span>
+                      )}
                     </span>
                   </Link>
                 );
