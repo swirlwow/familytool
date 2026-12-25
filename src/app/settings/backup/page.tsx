@@ -1,6 +1,7 @@
 // src/app/settings/backup/page.tsx
 "use client";
 
+import RestorePreview from "./RestorePreview";
 import { Download, LoaderCircle, ShieldCheck } from "lucide-react";
 import "./backup-ui.css";
 import "../../calendar-backup-ui.css";
@@ -73,7 +74,7 @@ export default function BackupPage() {
             </div>
           </div>
         </div>
-
+        <RestorePreview/>
       </div>
     </main>
   );

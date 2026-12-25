@@ -2,7 +2,7 @@
 import "@/app/family-harmony.css";
 
 import { useEffect, useState } from "react";
-import { CreditCard } from "lucide-react";
+import { BellRing, CreditCard } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
@@ -36,6 +36,7 @@ const NAV_GROUPS = [
       { name: "記帳管理", href: "/ledger", icon: LayoutDashboard },
       { name: "拆帳管理", href: "/settlement", icon: Calculator },
       { name: "信用卡管理", href: "/cards", icon: CreditCard },
+      { name: "到期提醒", href: "/reminders", icon: BellRing },
       { name: "帳單管理", href: "/bills", icon: Receipt },
       { name: "記帳設定", href: "/settings/categories", icon: Tags },
       { name: "資料備份", href: "/settings/backup", icon: DatabaseBackup },

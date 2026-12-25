@@ -1,6 +1,4 @@
-import { getOffsets } from "@/services/settlement/offsets";
-import { offsetLegs } from "@/lib/settlementAllocations";
-import { allocations } from "@/lib/settlementAllocations";
+import { allocationsForSplits } from "@/services/settlement/split-links";
 import { readAllPages } from '@/lib/read-all-pages';
 import { NextResponse } from "next/server";
 import { apiError, apiInternalError, apiOperationError } from "@/lib/api/http";
@@ -60,19 +58,7 @@ export async function GET(req: Request) {
         .map((split: any) => split.id)
     );
 
-    let allocatedBySplit = new Map<string, number>();
-    if (splitIds.length > 0) {
-      const { data: items, error: itemError } = await readAllPages((start,end)=>supabase
-        .from("settlement_items")
-        .select("id, split_id, amount, settlements!inner(id,note)",{count:'exact'}).eq("workspace_id", workspace_id)
-        .order("id").range(start,end),row=>String(row.id)).then(data=>({data,error:null}));
-
-      if (itemError) {
-        return apiInternalError(itemError, { context: "Load settlement allocations", data: [] });
-      }
-
-      allocatedBySplit = allocations([...(items || []),...offsetLegs(await getOffsets(workspace_id))]).bySplit;
-    }
+    const allocatedBySplit = await allocationsForSplits(workspace_id, splitIds);
 
     const enriched = entries.map((entry) => {
       const relevantSplits = (entry.ledger_splits || []).filter(

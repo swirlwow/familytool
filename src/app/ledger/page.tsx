@@ -158,7 +158,7 @@ function SwipeableRow({ children, onEdit, onDelete }: { children: React.ReactNod
         onClick={() => { currentX.current = 0; if(rowRef.current) rowRef.current.style.transform = 'translateX(0px)'; onEdit(); }}
       >
         <Edit3 className="w-5 h-5 mb-1" />
-        <span className="text-[10px] font-bold tracking-widest">編輯</span>
+        <span className="text-xs font-bold tracking-widest">編輯</span>
       </button>
 
       {/* 右側背景 (向左滑出現) - 刪除 */}
@@ -169,7 +169,7 @@ function SwipeableRow({ children, onEdit, onDelete }: { children: React.ReactNod
         onClick={() => { currentX.current = 0; if(rowRef.current) rowRef.current.style.transform = 'translateX(0px)'; onDelete(); }}
       >
         <Trash2 className="w-5 h-5 mb-1" />
-        <span className="text-[10px] font-bold tracking-widest">刪除</span>
+        <span className="text-xs font-bold tracking-widest">刪除</span>
       </button>
 
       {/* 主體內容 */}
@@ -548,7 +548,7 @@ export default function LedgerPage() {
 
               <div className="col-span-1 sm:col-span-1 md:col-span-1">
                 <label className="label py-0.5 sm:py-1 mb-0.5 sm:mb-0">
-                  <span className="label-text font-bold text-slate-400 text-[11px] sm:text-xs uppercase">日期</span>
+                  <span className="label-text font-bold text-slate-400 text-xs uppercase">日期</span>
                 </label>
                 <input
                   type="date"
@@ -560,7 +560,7 @@ export default function LedgerPage() {
 
               <div className="col-span-1 sm:col-span-1 md:col-span-1">
                 <label className="label py-0.5 sm:py-1 mb-0.5 sm:mb-0">
-                  <span className="label-text font-bold text-slate-400 text-[11px] sm:text-xs uppercase">類型</span>
+                  <span className="label-text font-bold text-slate-400 text-xs uppercase">類型</span>
                 </label>
                 <select
                   className={`select select-sm sm:select-md select-bordered w-full rounded-xl font-bold focus:border-sky-500 text-sm sm:text-base ${
@@ -590,7 +590,7 @@ export default function LedgerPage() {
 
               <div className="col-span-2 sm:col-span-1 md:col-span-2">
                 <label className="label py-0.5 sm:py-1 mb-0.5 sm:mb-0">
-                  <span className="label-text font-bold text-slate-400 text-[11px] sm:text-xs uppercase">金額</span>
+                  <span className="label-text font-bold text-slate-400 text-xs uppercase">金額</span>
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-lg sm:text-xl font-black text-slate-300">
@@ -616,7 +616,7 @@ export default function LedgerPage() {
 
               <div className="col-span-2">
                 <label className="label py-0.5 sm:py-1 mb-0.5 sm:mb-0">
-                  <span className="label-text font-bold text-slate-400 text-[11px] sm:text-xs uppercase">大分類</span>
+                  <span className="label-text font-bold text-slate-400 text-xs uppercase">大分類</span>
                 </label>
                 <ChoiceChips label="大分類" value={groupName} options={groups.map(g => ({ value: g, label: g }))}
                   onChange={value => { setGroupName(value); setCategoryId(""); }} />
@@ -624,7 +624,7 @@ export default function LedgerPage() {
 
               <div className="col-span-2">
                 <label className="label py-0.5 sm:py-1 mb-0.5 sm:mb-0">
-                  <span className="label-text font-bold text-slate-400 text-[11px] sm:text-xs uppercase">小分類</span>
+                  <span className="label-text font-bold text-slate-400 text-xs uppercase">小分類</span>
                 </label>
                 <ChoiceChips label="小分類" value={categoryId} options={subcats.map(c => ({ value: c.id, label: c.name }))}
                   onChange={setCategoryId} disabled={!groupName} />
@@ -632,7 +632,7 @@ export default function LedgerPage() {
 
               <div className="col-span-2">
                 <label className="label py-0.5 sm:py-1 mb-0.5 sm:mb-0">
-                  <span className="label-text font-bold text-slate-400 text-[11px] sm:text-xs uppercase">付款方式</span>
+                  <span className="label-text font-bold text-slate-400 text-xs uppercase">付款方式</span>
                 </label>
                 <ChoiceChips label="付款方式" value={payMethod} options={payMethods.map(m => ({ value: m.name, label: m.name }))}
                   onChange={setPayMethod} />
@@ -640,7 +640,7 @@ export default function LedgerPage() {
 
               <div className="col-span-1 sm:col-span-1 md:col-span-2">
                 <label className="label py-0.5 sm:py-1 mb-0.5 sm:mb-0">
-                  <span className="label-text font-bold text-slate-400 text-[11px] sm:text-xs uppercase">付款人</span>
+                  <span className="label-text font-bold text-slate-400 text-xs uppercase">付款人</span>
                 </label>
                 <ChoiceChips label="付款人" value={payerId} onChange={setPayerId}
                   options={payers.map(p => ({ value: p.id, label: p.name }))} />
@@ -648,14 +648,14 @@ export default function LedgerPage() {
 
               <div className="col-span-2 sm:col-span-1 md:col-span-4">
                 <label className="label py-0.5 sm:py-1 mb-0.5 sm:mb-0">
-                  <span className="label-text font-bold text-slate-400 text-[11px] sm:text-xs uppercase">店家 / 對象</span>
+                  <span className="label-text font-bold text-slate-400 text-xs uppercase">店家 / 對象</span>
                 </label>
                 <MerchantPicker value={merchant} onChange={setMerchant} source={merchants} />
               </div>
 
               <div className="col-span-2 sm:col-span-1 md:col-span-2">
                 <label htmlFor="consumption-content" className="label py-0.5 sm:py-1 mb-0.5 sm:mb-0">
-                  <span className="label-text font-bold text-slate-400 text-[11px] sm:text-xs">消費內容（選填）</span>
+                  <span className="label-text font-bold text-slate-400 text-xs">消費內容（選填）</span>
                 </label>
                 <input id="consumption-content" maxLength={1000}
                   className="input input-sm sm:input-md input-bordered w-full rounded-xl text-sm sm:text-base"
@@ -665,7 +665,7 @@ export default function LedgerPage() {
 
               <div className="col-span-2 sm:col-span-1 md:col-span-2">
                 <label className="label py-0.5 sm:py-1 mb-0.5 sm:mb-0">
-                  <span className="label-text font-bold text-slate-400 text-[11px] sm:text-xs uppercase">備註</span>
+                  <span className="label-text font-bold text-slate-400 text-xs uppercase">備註</span>
                 </label>
                 <input
                   className="input input-sm sm:input-md input-bordered w-full rounded-xl text-sm sm:text-base focus:border-sky-500"
@@ -849,18 +849,18 @@ export default function LedgerPage() {
                             >
                               ${Number(r.amount).toLocaleString()}
                             </span>
-                            <span className="text-[10px] sm:text-xs font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-md">
+                            <span className="text-xs font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-md">
                               {r.entry_date}
                             </span>
 
                             {sp.length > 0 && (
-                              <span className="px-1.5 py-0.5 rounded bg-orange-100 text-orange-600 font-black text-[9px] uppercase">
+                              <span className="px-1.5 py-0.5 rounded bg-orange-100 text-orange-600 font-black text-xs uppercase">
                                 拆帳
                               </span>
                             )}
 
                             {r.bill_instance_id && (
-                              <span className="px-1.5 py-0.5 rounded border border-slate-200 text-slate-400 font-black text-[9px] uppercase">
+                              <span className="px-1.5 py-0.5 rounded border border-slate-200 text-slate-400 font-black text-xs uppercase">
                                 帳單
                               </span>
                             )}
@@ -872,14 +872,14 @@ export default function LedgerPage() {
                             </span>
 
                             {r.pay_method && (
-                              <span className="flex items-center gap-0.5 md:gap-1 bg-slate-100 px-1.5 py-0.5 rounded-md text-[10px] md:text-xs text-slate-500 border border-slate-200/50 whitespace-nowrap">
+                              <span className="flex items-center gap-0.5 md:gap-1 bg-slate-100 px-1.5 py-0.5 rounded-md text-xs md:text-xs text-slate-500 border border-slate-200/50 whitespace-nowrap">
                                 <CreditCard className="w-2.5 h-2.5 md:w-3 md:h-3" />
                                 {paymentName(r.pay_method)}
                               </span>
                             )}
 
                             {r.payer_id && (
-                              <span className="flex items-center gap-0.5 md:gap-1 bg-sky-50 px-1.5 py-0.5 rounded-md text-[10px] md:text-xs text-sky-700 font-bold border border-sky-100 whitespace-nowrap">
+                              <span className="flex items-center gap-0.5 md:gap-1 bg-sky-50 px-1.5 py-0.5 rounded-md text-xs md:text-xs text-sky-700 font-bold border border-sky-100 whitespace-nowrap">
                                 <User className="w-2.5 h-2.5 md:w-3 md:h-3" />
                                 {payerName(r.payer_id)} 先付
                               </span>
@@ -914,7 +914,7 @@ export default function LedgerPage() {
                               {sp.map((x, i) => (
                                 <div
                                   key={i}
-                                  className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[9px] sm:text-[10px] font-black text-slate-500"
+                                  className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-xs sm:text-xs font-black text-slate-500"
                                 >
                                   {payerName(x.payer_id)}: ${x.payer_id === r.payer_id ? 0 : Number(x.amount)}
                                 </div>
@@ -949,7 +949,7 @@ export default function LedgerPage() {
               <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <div className="col-span-1">
                   <label className="label py-0 mb-1">
-                    <span className="label-text font-bold text-[10px] text-slate-400 uppercase">日期</span>
+                    <span className="label-text font-bold text-xs text-slate-400 uppercase">日期</span>
                   </label>
                   <input
                     type="date"
@@ -961,7 +961,7 @@ export default function LedgerPage() {
 
                 <div className="col-span-1">
                   <label className="label py-0 mb-1">
-                    <span className="label-text font-bold text-[10px] text-slate-400 uppercase">類型</span>
+                    <span className="label-text font-bold text-xs text-slate-400 uppercase">類型</span>
                   </label>
                   <select
                     className="select select-sm sm:select-md select-bordered w-full rounded-xl font-bold focus:border-sky-500"
@@ -985,7 +985,7 @@ export default function LedgerPage() {
 
                 <div className="col-span-2">
                   <label className="label py-0 mb-1">
-                    <span className="label-text font-bold text-[10px] text-slate-400 uppercase">金額</span>
+                    <span className="label-text font-bold text-xs text-slate-400 uppercase">金額</span>
                   </label>
                   <input
                     type="number"
@@ -1003,7 +1003,7 @@ export default function LedgerPage() {
 
                 <div className="col-span-2">
                   <label className="label py-0 mb-1">
-                    <span className="label-text font-bold text-[10px] text-slate-400 uppercase">大分類</span>
+                    <span className="label-text font-bold text-xs text-slate-400 uppercase">大分類</span>
                   </label>
                   <ChoiceChips label="大分類" value={editForm.group_name} options={editGroups.map(g => ({ value: g, label: g }))}
                     onChange={value => setEditForm({ ...editForm, group_name: value, category_id: "" })} />
@@ -1011,7 +1011,7 @@ export default function LedgerPage() {
 
                 <div className="col-span-2">
                   <label className="label py-0 mb-1">
-                    <span className="label-text font-bold text-[10px] text-slate-400 uppercase">小分類</span>
+                    <span className="label-text font-bold text-xs text-slate-400 uppercase">小分類</span>
                   </label>
                   <ChoiceChips label="小分類" value={editForm.category_id} options={editSubcats.map(c => ({ value: c.id, label: c.name }))}
                     onChange={value => setEditForm({ ...editForm, category_id: value })} disabled={!editForm.group_name} />
@@ -1019,7 +1019,7 @@ export default function LedgerPage() {
 
                 <div className="col-span-2">
                   <label className="label py-0 mb-1">
-                    <span className="label-text font-bold text-[10px] text-slate-400 uppercase">付款方式</span>
+                    <span className="label-text font-bold text-xs text-slate-400 uppercase">付款方式</span>
                   </label>
                   <ChoiceChips label="付款方式" value={editForm.pay_method} options={editPaymentOptions}
                     onChange={value => setEditForm({ ...editForm, pay_method: value })} />
@@ -1027,7 +1027,7 @@ export default function LedgerPage() {
 
                 <div className="col-span-2">
                   <label className="label py-0 mb-1">
-                    <span className="label-text font-bold text-[10px] text-slate-400 uppercase">付款人</span>
+                    <span className="label-text font-bold text-xs text-slate-400 uppercase">付款人</span>
                   </label>
                   <ChoiceChips label="付款人" value={editForm.payer_id}
                     options={payers.map(p => ({ value: p.id, label: p.name }))}
@@ -1044,14 +1044,14 @@ export default function LedgerPage() {
 
                 <div className="col-span-2">
                   <label className="label py-0 mb-1">
-                    <span className="label-text font-bold text-[10px] text-slate-400 uppercase">店家 / 對象</span>
+                    <span className="label-text font-bold text-xs text-slate-400 uppercase">店家 / 對象</span>
                   </label>
                   <MerchantPicker value={editForm.merchant} onChange={merchant => setEditForm({ ...editForm, merchant })} source={merchants} />
                 </div>
 
                 <div className="col-span-2">
                   <label htmlFor="edit-consumption-content" className="label py-0 mb-1">
-                    <span className="label-text font-bold text-[10px] text-slate-400">消費內容（選填）</span>
+                    <span className="label-text font-bold text-xs text-slate-400">消費內容（選填）</span>
                   </label>
                   <input id="edit-consumption-content" maxLength={1000}
                     className="input input-sm sm:input-md input-bordered w-full rounded-xl"
@@ -1061,7 +1061,7 @@ export default function LedgerPage() {
 
                 <div className="col-span-2">
                   <label className="label py-0 mb-1">
-                    <span className="label-text font-bold text-[10px] text-slate-400 uppercase">備註</span>
+                    <span className="label-text font-bold text-xs text-slate-400 uppercase">備註</span>
                   </label>
                   <input
                     className="input input-sm sm:input-md input-bordered w-full rounded-xl focus:border-sky-500"
@@ -1124,7 +1124,7 @@ export default function LedgerPage() {
                         </select>
 
                         <div className="relative w-28 shrink-0">
-                          <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">
+                          <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
                             $
                           </span>
                           <input
