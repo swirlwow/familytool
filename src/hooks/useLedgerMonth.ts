@@ -26,7 +26,8 @@ async function fetchLedgerMonth(key: string, url: string) {
   const request = (async () => {
     const res = await fetch(url, { cache: "no-store" });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.error || "記帳資料讀取失敗");
+    if (res.status===401 || res.status===403) throw new Error("登入已失效或無權讀取，請重新登入。");
+    if (!res.ok || json?.success===false || json?.error || (!Array.isArray(json?.data) && !Array.isArray(json?.rows))) throw new Error("記帳資料讀取失敗，請檢查連線。");
     const data = Array.isArray(json?.data)
       ? json.data
       : Array.isArray(json?.rows)
@@ -49,7 +50,7 @@ export function useLedgerMonth<T = Record<string, unknown>>(workspaceId: string,
   const cacheKey = `${workspaceId}:${from}:${to}`;
   const requestUrl = `/api/ledger?workspace_id=${encodeURIComponent(workspaceId)}&from=${from}&to=${to}`;
   const activeCacheKey = useRef(cacheKey);
-  activeCacheKey.current = cacheKey;
+  useEffect(() => { activeCacheKey.current = cacheKey; }, [cacheKey]);
 
   const [loading, setLoading] = useState(() => !ledgerMonthCache.has(cacheKey));
   const [refreshing, setRefreshing] = useState(false);
@@ -59,7 +60,9 @@ export function useLedgerMonth<T = Record<string, unknown>>(workspaceId: string,
   );
 
   const load = useCallback(async (force = false) => {
-    if (!workspaceId) return;
+    setError("");
+    setRefreshing(false);
+    if (!workspaceId) { setLoading(false);setRows([]);setError("無法讀取工作區，請重新登入。");return; }
 
     const cached = ledgerMonthCache.get(cacheKey);
     const cacheIsFresh = cached && Date.now() - cached.updatedAt < LEDGER_CACHE_TTL_MS;
@@ -79,7 +82,8 @@ export function useLedgerMonth<T = Record<string, unknown>>(workspaceId: string,
       const data = await fetchLedgerMonth(cacheKey, requestUrl);
       if (activeCacheKey.current === cacheKey) setRows(data as T[]);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "記帳資料讀取失敗");
+      if (activeCacheKey.current !== cacheKey) return;
+      setError(caught instanceof Error && caught.message.startsWith("登入") ? caught.message : "記帳資料讀取失敗，請檢查連線。");
       if (!cached && activeCacheKey.current === cacheKey) setRows([]);
     } finally {
       if (activeCacheKey.current === cacheKey) {

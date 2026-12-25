@@ -391,8 +391,8 @@ export default function SettlementPage() {
     const actionKey = `undoItem:${id}`;
 
     openConfirm({
-      title: "確認撤銷（單筆）",
-      description: `${debtor} → ${creditor}：${amt}\n此動作會移除這筆結清明細。`,
+      title: it.from_credit ? "解除這筆預收抵扣？" : "確認撤銷（單筆）",
+      description: it.from_credit ? `${it.split_label || "此筆拆帳"} 將 NT${amt} 退回原收款的預收餘額，保留其他抵扣。系統會重新核對雙方代墊。` : `${debtor} → ${creditor}：${amt}\n此動作會移除這筆結清明細。`,
       confirmText: "確認撤銷",
       cancelText: "取消",
       danger: true,
@@ -938,20 +938,20 @@ export default function SettlementPage() {
                               <ArrowRight className="w-3 h-3 text-slate-300" />
                               {nameOf(it.settlements?.creditor_id)}
                             </div>
-                            <div className="text-[10px] text-slate-400 truncate max-w-[120px]">
-                              {it.settlements?.note || "—"}
+                            <div className="text-xs text-slate-500 whitespace-normal max-w-[220px]">
+                              {it.split_label || it.settlements?.note || "—"}
                             </div>
                           </td>
                           <td className="text-right pr-6 font-mono font-bold text-emerald-600">
                             ${it.amount}
                           </td>
                           <td className="text-right pr-6">
-                            {it.from_credit?<span className="text-teal-700">預收抵扣</span>:<button
+                            {it.route_step>0?<span className="text-teal-700">多人清償第 {it.route_step} 段</span>:<button
                               className="btn btn-xs rounded-lg bg-rose-100 hover:bg-rose-200 border-none text-rose-700 font-bold disabled:opacity-60"
                               disabled={isBusy}
                               onClick={() => requestUndoSettlementItem(it)}
                             >
-                              {isBusy ? "..." : "撤銷"}
+                              {isBusy ? "..." : it.from_credit ? "解除預收抵扣" : "撤銷"}
                             </button>}
                           </td>
                         </tr>

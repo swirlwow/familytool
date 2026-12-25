@@ -52,7 +52,7 @@ export async function getSettlementReconciliation(params: {
     readAllPages((from,to)=>createSettlementQuery().order('id').range(from,to),row=>String(row.id)).then(data=>({data,error:null as {message:string}|null})),
     readAllPages((from,to)=>supabase
       .from("settlement_items")
-      .select("id, settlement_id, split_id, amount, created_at, from_credit, settlements!inner(id,note)",{count:'exact'}).eq("workspace_id", workspace_id).order('id').range(from,to),row=>String(row.id)).then(data=>({data,error:null as {message:string}|null})),
+      .select("id, settlement_id, split_id, amount, created_at, from_credit, route_step, settlements!inner(id,note)",{count:'exact'}).eq("workspace_id", workspace_id).order('id').range(from,to),row=>String(row.id)).then(data=>({data,error:null as {message:string}|null})),
     readAllPages((from,to)=>supabase
       .from("ledger_splits")
       .select(
@@ -113,6 +113,7 @@ export async function getSettlementReconciliation(params: {
 
   const allocatedBySettlement = new Map<string, number>();
   for (const item of selectedItems) {
+    if (item.route_step>1) continue;
     const settlementId = String(item.settlement_id || "");
     allocatedBySettlement.set(
       settlementId,
@@ -146,7 +147,8 @@ export async function getSettlementReconciliation(params: {
       coverage_to: settlement.to_date || "",
       settlement_item_id: item.id,
       from_credit: item.from_credit,
-      allocated_amount: n(item.amount),
+      allocated_amount: item.route_step>1 ? 0 : n(item.amount),
+      route_step: item.route_step,
       split_id: split.id || item.split_id,
       split_amount: splitAmount,
       split_total_allocated: totalAllocated,
@@ -209,7 +211,7 @@ export async function getSettlementReconciliation(params: {
         settlements.reduce((sum, row) => sum + n(row.amount), 0)
       ),
       selected_allocated_amount: round2(
-        selectedItems.reduce((sum, row) => sum + n(row.amount), 0)
+        selectedItems.filter(i=>!(i.route_step>1)).reduce((sum, row) => sum + n(row.amount), 0)
       ),
     },
   };
@@ -229,6 +231,7 @@ export function reconciliationCsv(
     ["欠款人", (row) => row.debtor_name],
     ["收款人", (row) => row.creditor_name],
     ["結算金額", (row) => row.settlement_amount],
+    ["多人清償段次",(row)=>row.route_step||""],
     ["本筆分配金額", (row) => row.allocated_amount],
     ["預收抵扣", (row) => row.from_credit ? "是" : ""],
     ["帳務日期", (row) => row.entry_date],

@@ -40,7 +40,7 @@ export async function getSettledItemsForUI(params: { workspace_id: string; to: s
       id,
       amount,
       split_id,
-      from_credit,
+      from_credit, route_step,
       created_at,
       settlements!inner(
         id,

@@ -12,6 +12,7 @@ type Link = {
   split_id: string | null;
   amount: unknown;
   from_credit?: boolean;
+  route_step?: number;
 };
 export type CreditRow = {
   id: string;
@@ -41,7 +42,7 @@ export function creditSummary(
   }
   const credits: CreditRow[] = [];
   const posted = headers.map((h) => {
-    const links = grouped.get(h.id) ?? [];
+    const links = (grouped.get(h.id) ?? []).filter(l=>Number(l.route_step??0)<=1);
     const tagged = links.filter((l) => l.from_credit);
     if (!h.carries_credit && !tagged.length) return h;
     const received = Number(h.amount);

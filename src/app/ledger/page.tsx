@@ -14,7 +14,6 @@ import {
   Edit3,
   Trash2,
   Split,
-  Wallet,
   User,
   CreditCard,
   ChevronDown,
@@ -196,7 +195,7 @@ export default function LedgerPage() {
   const workspaceId: string = WORKSPACE_ID ?? "";
   const merchants = useLedgerMerchants(workspaceId);
 
-  const { rows, loading: rowsLoading, refresh } = useLedgerMonth<LedgerRow>(
+  const { rows, loading: rowsLoading, error: loadError, refreshing, refresh } = useLedgerMonth<LedgerRow>(
     workspaceId,
     ym
   );
@@ -498,6 +497,10 @@ export default function LedgerPage() {
 
         <LedgerTabs active="ledger" />
 
+        {loadError && <div role="alert" className="my-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
+          <span>{loadError} {rows.length ? "目前顯示上次成功載入的資料。" : "本月筆數與金額暫時無法確認。"}</span>
+          <button type="button" disabled={refreshing} className="btn btn-sm bg-white" onClick={()=>void refresh()}>重新載入</button>
+        </div>}
         {/* Stats */}
         <div className="ledger-summary-row grid grid-cols-2 gap-3 md:grid-cols-[260px_1fr_1fr]">
           <div className="col-span-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm md:col-span-1">
@@ -512,14 +515,14 @@ export default function LedgerPage() {
 
           <StatCard
             title="本月支出"
-            value={`$${totalExpense.toLocaleString()}`}
+            value={loadError && !rows.length ? "—" : `$${totalExpense.toLocaleString()}`}
             theme="rose"
             icon={TrendingDown}
             loading={rowsLoading}
           />
           <StatCard
             title="本月收入"
-            value={`$${totalIncome.toLocaleString()}`}
+            value={loadError && !rows.length ? "—" : `$${totalIncome.toLocaleString()}`}
             theme="emerald"
             icon={TrendingUp}
             loading={rowsLoading}
@@ -790,13 +793,13 @@ export default function LedgerPage() {
             </div>
             <div className="flex items-center gap-2">
               {rowsLoading && <span className="loading loading-spinner loading-xs text-sky-500"></span>}
-              <span className="text-xs font-bold text-slate-400">{safeRows.length} 筆</span>
+              <span className="text-xs font-bold text-slate-400">{loadError && !rows.length ? "未載入" : safeRows.length + " 筆"}</span>
             </div>
           </div>
 
           <div className="flex flex-col">
             {safeRows.length === 0 ? (
-              <div className="app-empty">這個月份沒有記帳資料</div>
+              <div className="app-empty">{loadError ? "請重新載入記帳明細" : rowsLoading ? "載入中…" : "這個月份沒有記帳資料"}</div>
             ) : (
               safeRows.map((r) => {
                 const sp = Array.isArray(r.ledger_splits) ? r.ledger_splits : [];

@@ -1,3 +1,4 @@
+import { reachableTransfers } from "@/lib/repaymentPaths";
 import { getOffsets } from "@/services/settlement/offsets";
 import { offsetLegs } from "@/lib/settlementAllocations";
 import { creditSummary } from "@/lib/prepaid";
@@ -111,7 +112,8 @@ export async function getSettlementSummary(params: { workspace_id: string; from:
   const {credits,posted:cashPayments}=creditSummary(settlementRows,settled_items,splitLines);
   const {edges:adjustedEdges,unassigned} = reconcileBalances(splitLines.map(x=>({...x,amount:x.split_amount})),cashPayments,settled_items);
   const net = calcNet(adjustedEdges);
-  const suggestions = suggestTransfers(net);
+  const suggestions = unassigned>0 ? suggestTransfers(net) : reachableTransfers(splitLines.filter(l=>l.remaining_amount>0).map(l=>({debtor_id:l.debtor_id,creditor_id:l.creditor_id,amount:l.remaining_amount})));
+  const labels=new Map(splitLines.map(l=>[l.split_id,[l.entry_date,l.label].filter(Boolean).join(" · ")]));
 
 
   const recent_settlements = await getRecentSettlementHeaders({ workspace_id, limit: 10 });
@@ -144,7 +146,7 @@ export async function getSettlementSummary(params: { workspace_id: string; from:
     suggestions,
     pre_settlement_suggestions: preSettlementSuggestions,
     splits: splitLines,
-    settled_items,
+    settled_items: settled_items.map(i=>({...i,split_label:labels.get(i.split_id)})),
     recent_settlements,
     totals,
     diagnostics: {

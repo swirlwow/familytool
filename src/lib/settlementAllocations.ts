@@ -3,6 +3,7 @@ type Parent = { id?: string; note?: string | null };
 export type Allocation = {
   split_id: string | null;
   amount: unknown;
+  route_step?: number;
   settlements?: Parent | Parent[] | null;
 };
 function parent(item: Allocation) {
@@ -22,7 +23,7 @@ export function allocations(items: Allocation[]) {
     if (!Number.isFinite(amt) || amt <= 0) continue;
     bySplit.set(item.split_id, round2((bySplit.get(item.split_id) || 0) + amt));
     const id = parent(item)?.id;
-    if (id) byHeader.set(id, round2((byHeader.get(id) || 0) + amt));
+    if (id && Number(item.route_step??0)<=1) byHeader.set(id, round2((byHeader.get(id) || 0) + amt));
   }
   return { bySplit, byHeader };
 }

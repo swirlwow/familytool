@@ -43,6 +43,15 @@ const operationMessages: Record<string, string> = {
   "status-only bill cannot create ledger entry": "此信用卡帳單只需標記已繳",
   "invalid payment amount": "付款金額不正確",
   "invalid settlement": "結清資料不正確",
+  "settled ledger entry financial fields cannot be edited": "已有還款紀錄，請先解除相關還款再修改金額或分攤。",
+  "category does not belong to workspace": "分類不屬於這個工作區，請重新選擇",
+  "payer does not belong to workspace": "付款人不屬於這個工作區，請重新選擇",
+  "invalid prepayment": "請確認收款金額和雙方付款人",
+  "request mismatch": "這筆還款已送出，請重新載入後確認",
+  "split already offset": "此筆拆帳已抵扣，請重新載入確認餘額",
+  "entry already offset": "此筆記帳已抵扣，請重新載入後再編輯",
+  "routed repayment": "多人清償請從還款紀錄撤銷整筆收款",
+  "consumption content too long": "消費內容不可超過 1000 字",
   "invalid ledger entry": "記帳資料不正確",
   "invalid split allocation": "分攤金額不正確",
   "invalid split participant": "分攤成員不正確",
@@ -61,9 +70,10 @@ export function apiInternalError(error: unknown, options: InternalErrorOptions =
 }
 
 export function apiOperationError(error: unknown, options: InternalErrorOptions = {}) {
-  const raw = error instanceof Error ? error.message : "";
-  const translated = operationMessages[raw];
-  const isAppValidation = /^(缺少|找不到|此 |拆帳|結清|付款|帳單|amount|debtor_id|split)/.test(raw);
+  const message = error && typeof error === "object" && "message" in error ? error.message : "";
+  const raw = typeof message === "string" ? message.trim() : "";
+  const translated = Object.prototype.hasOwnProperty.call(operationMessages,raw) ? operationMessages[raw] : undefined;
+  const isAppValidation = error instanceof Error && /^(缺少|找不到|此 |拆帳|結清|付款|帳單|amount|debtor_id|split)/.test(raw);
 
   if (translated || isAppValidation) {
     console.warn(options.context || "Operation rejected", raw);
