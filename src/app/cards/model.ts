@@ -31,3 +31,7 @@ export function totals(rows:Bill[]){
 export function credit(rows:Bill[]){
  return rows.reduce((sum,b)=>sum+Math.max(0,totals([b]).paid-b.total),0);
 }
+/** An unpaid balance rolls into the card's next statement, so only the latest one is still owed. */
+export function rolledOver(b:Bill,rows:Bill[]){
+ return rows.some(r=>r.holder===b.holder&&r.name===b.name&&r.month>b.month);
+}

@@ -1,7 +1,7 @@
 "use client";
 import Rewards from "./Rewards";
 import {useRef,useState,useEffect} from "react";
-import {book,key,credit,totals,type Bill} from "./model";
+import {book,key,credit,rolledOver,totals,type Bill} from "./model";
 
 const money=(n:number)=>"$"+n.toLocaleString("zh-TW");
 const fields={total:"本期應繳",minimum:"最低應繳",interest:"循環利息",fee:"違約金",future:"未到期分期"};
@@ -119,6 +119,7 @@ export default function Cards({initial,save,husbandCards=[],owner="local"}:{owne
    </header>
    <div className="ccnumbers">{[t.total,t.plan,t.paid,t.balance].map((n,i)=><div key={i}>{["本期應繳","預計繳款","實際繳款","帳單未繳"][i]}<strong>{money(n)}</strong></div>)}</div>
    {credit([b])>0&&<p className="cccredit">{b.total<0?"結帳溢繳":"繳款後溢繳"} {money(credit([b]))}</p>}
+   {t.balance>0&&rolledOver(b,rows)&&<p>已併入下期，未繳餘額請以最新一期帳單為準。</p>}
    <p>截止日 {b.due||"待確認"}　最低應繳 {b.minimum===null?"待確認":money(b.minimum)}</p>
    <StatementDetails b={b}/>
    {b.payments.map((p,i)=><div className="ccrow" key={i}>

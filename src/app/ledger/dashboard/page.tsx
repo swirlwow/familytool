@@ -68,7 +68,7 @@ function SettlementBadge({ status }: { status: SettlementStatus }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center px-2 py-1 rounded-md text-[11px] font-black whitespace-nowrap",
+        "inline-flex items-center px-2 py-1 rounded-md text-[12px] font-black whitespace-nowrap",
         status === "settled" && "bg-emerald-100 text-emerald-700",
         status === "partial" && "bg-amber-100 text-amber-800",
         status === "overallocated" && "bg-rose-100 text-rose-700",
@@ -991,7 +991,7 @@ export default function LedgerDashboardPage() {
                             <div className="mt-2">
                               <span
                                 className={cn(
-                                  "inline-flex items-center px-2 py-1 rounded-md text-[11px] font-black",
+                                  "inline-flex items-center px-2 py-1 rounded-md text-[12px] font-black",
                                   isIncome
                                     ? "bg-green-100 text-green-700"
                                     : "bg-red-100 text-red-700"
@@ -1006,7 +1006,7 @@ export default function LedgerDashboardPage() {
                           </div>
 
                           <div className="text-right">
-                            <div className="text-[11px] font-black text-slate-400">金額</div>
+                            <div className="text-[12px] font-black text-slate-400">金額</div>
                             <div
                               className={cn(
                                 "text-2xl font-black tabular-nums leading-tight",
@@ -1020,13 +1020,13 @@ export default function LedgerDashboardPage() {
 
                         <div className="mt-3 grid grid-cols-2 gap-3">
                           <div className="rounded-xl bg-slate-50 border border-slate-100 p-3">
-                            <div className="text-[11px] font-black text-slate-400">分類</div>
+                            <div className="text-[12px] font-black text-slate-400">分類</div>
                             <div className="mt-1 font-black text-slate-800">{group}</div>
                             <div className="text-xs font-bold text-slate-500 mt-1">{cat}</div>
                           </div>
 
                           <div className="rounded-xl bg-slate-50 border border-slate-100 p-3">
-                            <div className="text-[11px] font-black text-slate-400">店家</div>
+                            <div className="text-[12px] font-black text-slate-400">店家</div>
                             <div className="mt-1 font-bold text-slate-800 break-words">
                               {r.merchant || "—"}
                               {r.consumption_content && <div className="mt-1 text-xs font-normal text-slate-500">{r.consumption_content}</div>}
@@ -1035,21 +1035,21 @@ export default function LedgerDashboardPage() {
                         </div>
 
                         <div className="mt-3 rounded-xl bg-slate-50 border border-slate-100 p-3">
-                          <div className="text-[11px] font-black text-slate-400">付款</div>
+                          <div className="text-[12px] font-black text-slate-400">付款</div>
                           <div className="mt-1 grid grid-cols-2 gap-3">
                             <div>
-                              <div className="text-[10px] font-black text-slate-400">付款人</div>
+                              <div className="text-[12px] font-black text-slate-400">付款人</div>
                               <div className="font-bold text-slate-700 mt-1">{payer || "—"}</div>
                             </div>
                             <div>
-                              <div className="text-[10px] font-black text-slate-400">付款方式</div>
+                              <div className="text-[12px] font-black text-slate-400">付款方式</div>
                               <div className="font-bold text-slate-700 mt-1">{pm || "—"}</div>
                             </div>
                           </div>
                         </div>
 
                         <div className="mt-3">
-                          <div className="text-[11px] font-black text-slate-400">備註</div>
+                          <div className="text-[12px] font-black text-slate-400">備註</div>
                           <div className="mt-1 text-sm text-slate-600 break-words">
                             {r.note || "—"}
                           </div>
@@ -1065,7 +1065,7 @@ export default function LedgerDashboardPage() {
                               return (
                                 <div
                                   key={i}
-                                  className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[9px] sm:text-[10px] font-black text-slate-500"
+                                  className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[12px] font-black text-slate-500"
                                 >
                                   {splitPayerName}: ${displayAmt}
                                 </div>
@@ -1074,7 +1074,7 @@ export default function LedgerDashboardPage() {
                           </div>
                         )}
 
-                        <div className="mt-3 text-[11px] font-bold text-slate-400">
+                        <div className="mt-3 text-[12px] font-bold text-slate-400">
                           點一下可複製此筆摘要
                         </div>
                       </button>
@@ -1084,7 +1084,7 @@ export default function LedgerDashboardPage() {
 
               <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
                 <table className="min-w-[820px] w-full text-sm">
-                  <thead className="bg-slate-100 text-slate-500 uppercase tracking-wider text-[11px] font-black border-b border-slate-200">
+                  <thead className="bg-slate-100 text-slate-500 uppercase tracking-wider text-[12px] font-black border-b border-slate-200">
                     <tr className="text-center">
                       <th className="px-2 py-2 w-[50px]">日期</th>
                       <th className="px-2 py-2 w-[20px]">類型</th>
@@ -1123,7 +1123,7 @@ export default function LedgerDashboardPage() {
                             <td className="px-4 py-3 whitespace-nowrap">
                               <span
                                 className={cn(
-                                  "inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black",
+                                  "inline-flex items-center px-2 py-0.5 rounded-md text-[12px] font-black",
                                   isIncome
                                     ? "bg-green-100 text-green-700"
                                     : "bg-red-100 text-red-700"
@@ -1164,7 +1164,7 @@ export default function LedgerDashboardPage() {
                             <td className="px-4 py-3 text-center">
                               <SettlementBadge status={x.settlement_status} />
                               {x.settlement_status !== "not_applicable" && (
-                                <div className="mt-1 text-[10px] text-slate-400 tabular-nums">
+                                <div className="mt-1 whitespace-nowrap text-[12px] text-slate-400 tabular-nums">
                                   {Number(x.settlement_settled_amount || 0).toLocaleString()}
                                   {" / "}
                                   {Number(x.settlement_split_amount || 0).toLocaleString()}

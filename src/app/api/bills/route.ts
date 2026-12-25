@@ -73,6 +73,8 @@ function validateSplits(params: {
 /**
  * GET /api/bills?workspace_id=...&ym=YYYY-MM
  * or /api/bills?workspace_id=...&from=YYYY-MM-DD&to=YYYY-MM-DD
+ * or /api/bills?workspace_id=...&scope=reminders
+ *    （所有未繳清帳單，不限日期、含無截止日；另含已繳的 status_only 帳單，用來判斷舊期是否已併入下期）
  */
 export async function GET(req: Request) {
   try {
@@ -82,6 +84,8 @@ export async function GET(req: Request) {
     let from = searchParams.get("from") || "";
     let to = searchParams.get("to") || "";
 
+    const forReminders = searchParams.get("scope") === "reminders";
+
     if (!workspace_id) return apiError("缺少 workspace_id");
 
     if (ym && (!from || !to)) {
@@ -89,7 +93,7 @@ export async function GET(req: Request) {
       from = r.from;
       to = r.to;
     }
-    if (!from || !to) return apiError("缺少 ym 或 from/to");
+    if (!forReminders && (!from || !to)) return apiError("缺少 ym 或 from/to");
 
     const createQuery = () => {
     let query = supabase
@@ -97,7 +101,9 @@ export async function GET(req: Request) {
       .select(billSelect,{count:'exact'})
       .eq("workspace_id", workspace_id);
 
-    query = ym
+    query = forReminders
+      ? query.or("status.neq.paid,payment_mode.eq.status_only")
+      : ym
       ? query.eq("period", ym)
       : query.gte("due_date", from).lte("due_date", to);
 

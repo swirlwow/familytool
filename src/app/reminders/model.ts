@@ -1,8 +1,11 @@
-import { totals, type Bill } from "../cards/model";
+import { billNeedsDetails, billNoPaymentDue } from "@/lib/bills";
+import { rolledOver, totals, type Bill } from "../cards/model";
 import { cards, dueRules, type Card } from "../cards/rewardRules";
 type Invoice = {
+  template_id: string | null;
+  period: string;
   name_snapshot: string;
-  due_date: string;
+  due_date: string | null;
   status: string;
   amount_due: number | null;
   paid_total: number;
@@ -14,8 +17,40 @@ export type Reminder = {
   name: string;
   amount?: number;
   href: string;
-  days: number;
+  /** null when the due date has not been entered yet. */
+  days: number | null;
+  needsDetails?: boolean;
+  partial?: boolean;
 };
+export const reminderSections = [
+  "今天到期",
+  "已逾期未繳",
+  "待補資料",
+  "未來 30 天",
+  "過去 30 天到期的回饋",
+] as const;
+export function reminderSection(r: Reminder): (typeof reminderSections)[number] {
+  if (r.days === 0) return "今天到期";
+  if (r.days !== null && r.days > 0) return "未來 30 天";
+  if (r.kind === "回饋") return "過去 30 天到期的回饋";
+  return r.needsDetails ? "待補資料" : "已逾期未繳";
+}
+/** Same rule as the card book, but a blank auto-generated month does not count as the next statement. */
+function invoiceRolledOver(b: Invoice, invoices: Invoice[]) {
+  return (
+    b.payment_mode === "status_only" &&
+    b.name_snapshot.includes("信用卡") &&
+    invoices.some(
+      (next) =>
+        next.payment_mode === "status_only" &&
+        (b.template_id
+          ? next.template_id === b.template_id
+          : next.name_snapshot === b.name_snapshot) &&
+        next.period > b.period &&
+        !billNeedsDetails(next),
+    )
+  );
+}
 export const taipeiDay = () =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Taipei" }).format(
     new Date(),
@@ -28,38 +63,49 @@ export function reminders(
 ) {
   const rows: Reminder[] = [];
   function push(
-    date: string,
+    date: string | null,
     kind: Reminder["kind"],
     name: string,
     href: string,
-    amount?: number,
+    extra: Pick<Reminder, "amount" | "needsDetails" | "partial"> = {},
   ) {
-    if (!/^\d{4}-\d\d-\d\d$/.test(date) || !Number.isFinite(Date.parse(date)))
+    const valid =
+      !!date &&
+      /^\d{4}-\d\d-\d\d$/.test(date) &&
+      Number.isFinite(Date.parse(date));
+    if (!valid) {
+      if (kind !== "回饋")
+        rows.push({ date: "", kind, name, href, days: null, ...extra, needsDetails: true });
       return;
+    }
     const days = (Date.parse(date) - Date.parse(today)) / 86400000;
-    if (days > 30 || days < -30) return;
-    rows.push({ date, kind, name, href, amount, days });
+    // Unpaid items stay until they are settled. Only expired rewards age out.
+    if (days > 30 || (kind === "回饋" && days < -30)) return;
+    rows.push({ date, kind, name, href, days, ...extra });
   }
   for (const b of invoices) {
-    if (b.status === "paid") continue;
+    if (b.status === "paid" || billNoPaymentDue(b)) continue;
+    if (invoiceRolledOver(b, invoices)) continue;
     const amount =
       b.amount_due == null || b.payment_mode === "status_only"
         ? undefined
         : Number(b.amount_due) - Number(b.paid_total);
-    if (amount !== undefined && amount <= 0) continue;
-    push(b.due_date, "帳單", b.name_snapshot, "/bills", amount);
+    const needsDetails = billNeedsDetails(b);
+    if (!needsDetails && amount !== undefined && amount <= 0) continue;
+    push(b.due_date, "帳單", b.name_snapshot, "/bills", {
+      amount,
+      needsDetails,
+      partial: amount !== undefined && Number(b.paid_total) > 0,
+    });
   }
   const holders = { me: "我", husband: "先生" };
   for (const b of bills) {
-    const balance = totals([b]).balance;
-    if (balance > 0)
-      push(
-        b.due,
-        "信用卡",
-        holders[b.holder] + " · " + b.name,
-        "/cards",
-        balance,
-      );
+    const { balance, paid } = totals([b]);
+    if (balance > 0 && !rolledOver(b, bills))
+      push(b.due, "信用卡", holders[b.holder] + " · " + b.name, "/cards", {
+        amount: balance,
+        partial: paid > 0,
+      });
   }
   const grouped = new Map<string, string[]>();
   for (const who of ["me", "husband"] as const)
@@ -92,5 +138,5 @@ export function reminders(
       "/cards#rewards",
     );
   }
-  return rows.sort((a, b) => a.days - b.days);
+  return rows.sort((a, b) => (a.days ?? 9999) - (b.days ?? 9999));
 }
