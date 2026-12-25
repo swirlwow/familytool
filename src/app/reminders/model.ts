@@ -1,4 +1,5 @@
 import { billNeedsDetails, billNoPaymentDue } from "@/lib/bills";
+import { cardHref, minimumMet, type CardLink, type CardStatement } from "@/lib/card-link";
 import { rolledOver, totals, type Bill } from "../cards/model";
 import { cards, dueRules, type Card } from "../cards/rewardRules";
 type Invoice = {
@@ -10,6 +11,9 @@ type Invoice = {
   amount_due: number | null;
   paid_total: number;
   payment_mode: string;
+  link?: CardLink | null;
+  card?: CardStatement | null;
+  card_later?: boolean;
 };
 export type Reminder = {
   date: string;
@@ -21,11 +25,14 @@ export type Reminder = {
   days: number | null;
   needsDetails?: boolean;
   partial?: boolean;
+  /** At least the minimum was paid, but not the whole statement. */
+  minimumMet?: boolean;
 };
 export const reminderSections = [
   "今天到期",
   "已逾期未繳",
   "待補資料",
+  "已繳款，尚未全額繳清",
   "未來 30 天",
   "過去 30 天到期的回饋",
 ] as const;
@@ -33,7 +40,8 @@ export function reminderSection(r: Reminder): (typeof reminderSections)[number] 
   if (r.days === 0) return "今天到期";
   if (r.days !== null && r.days > 0) return "未來 30 天";
   if (r.kind === "回饋") return "過去 30 天到期的回饋";
-  return r.needsDetails ? "待補資料" : "已逾期未繳";
+  if (r.needsDetails) return "待補資料";
+  return r.minimumMet ? "已繳款，尚未全額繳清" : "已逾期未繳";
 }
 /** Same rule as the card book, but a blank auto-generated month does not count as the next statement. */
 function invoiceRolledOver(b: Invoice, invoices: Invoice[]) {
@@ -67,7 +75,7 @@ export function reminders(
     kind: Reminder["kind"],
     name: string,
     href: string,
-    extra: Pick<Reminder, "amount" | "needsDetails" | "partial"> = {},
+    extra: Pick<Reminder, "amount" | "needsDetails" | "partial" | "minimumMet"> = {},
   ) {
     const valid =
       !!date &&
@@ -85,7 +93,8 @@ export function reminders(
   }
   for (const b of invoices) {
     if (b.status === "paid" || billNoPaymentDue(b)) continue;
-    if (invoiceRolledOver(b, invoices)) continue;
+    // A linked card is listed once, from its statement in the card book.
+    if (b.card || b.card_later || invoiceRolledOver(b, invoices)) continue;
     const amount =
       b.amount_due == null || b.payment_mode === "status_only"
         ? undefined
@@ -100,12 +109,21 @@ export function reminders(
   }
   const holders = { me: "我", husband: "先生" };
   for (const b of bills) {
-    const { balance, paid } = totals([b]);
-    if (balance > 0 && !rolledOver(b, bills))
-      push(b.due, "信用卡", holders[b.holder] + " · " + b.name, "/cards", {
-        amount: balance,
-        partial: paid > 0,
-      });
+    const linked = invoices.filter(
+      (i) => i.link?.holder === b.holder && i.link.name === b.name,
+    );
+    const own = linked.find((i) => i.period === b.month);
+    const { balance, paid } = own?.card ?? totals([b]);
+    if (balance <= 0 || rolledOver(b, bills)) continue;
+    // The next month may be filled in under bills before its statement reaches the card book.
+    if (linked.some((i) => i.period > b.month && !billNeedsDetails(i))) continue;
+    push(
+      b.due || own?.due_date || null,
+      "信用卡",
+      holders[b.holder] + " · " + b.name,
+      cardHref(b),
+      { amount: balance, partial: paid > 0, minimumMet: minimumMet(paid, b.minimum) },
+    );
   }
   const grouped = new Map<string, string[]>();
   for (const who of ["me", "husband"] as const)

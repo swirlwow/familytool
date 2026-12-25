@@ -92,4 +92,27 @@ describe("bill API zero amount and bill-only notes", () => {
       .mockResolvedValueOnce({ data: null, error: null });
     expect((await PATCH(request(input))).status).toBe(400);
   });
+  describe("card payments", () => {
+    const statement = { holder: "me", name: "玉山", month: "2026-12", total: 79391, minimum: 6771, due: "", interest: null, fee: null, future: null, description: "", items: [], payments: [{ kind: "plan", date: "", amount: 7000, note: "超商" }] };
+    const pay = (change = {}) => POST(request({ workspace_id: "workspace", action: "record_card_payment", bill_instance_id: "bill", paid_at: "2026-12-20", amount: 7000, recorded: 0, ...change }));
+    beforeEach(() => {
+      chain.maybeSingle = vi.fn().mockResolvedValueOnce({ data: { owner: "me-id", revision: 4, bills: [statement] }, error: null }).mockResolvedValue({ data: { revision: 5 }, error: null });
+      chain.single.mockResolvedValue({ data: { id: "bill", period: "2026-12", due_date: "2026-12-30", amount_due: 6771, paid_total: 0, status: "unpaid", payment_mode: "status_only", template: { card_holder: "me", card_name: "玉山" } }, error: null });
+    });
+    it("writes one payment to the card book and leaves the bill row alone", async () => {
+      expect((await pay()).status).toBe(200);
+      expect(mocks.from.mock.calls.map(call => call[0])).toEqual(["bill_instances", "card_books", "card_books"]);
+      expect(chain.update).toHaveBeenCalledExactlyOnceWith({ revision: 5, bills: [{ ...statement, payments: [{ kind: "paid", date: "2026-12-20", amount: 7000, note: "超商" }] }] });
+      expect(chain.eq).toHaveBeenCalledWith("revision", 4);
+    });
+    it("refuses a repeated submission, a lost race, bad input and an unlinked bill", async () => {
+      expect((await pay({ recorded: 500 })).status).toBe(409);
+      for (const bad of [{ amount: 0 }, { amount: 1.5 }, { amount: "7000" }, { paid_at: "2999-01-01" }, { paid_at: "" }]) expect((await pay(bad)).status).toBe(400);
+      expect(chain.update).not.toHaveBeenCalled();
+      chain.maybeSingle.mockReset().mockResolvedValueOnce({ data: { owner: "me-id", revision: 4, bills: [statement] }, error: null }).mockResolvedValueOnce({ data: null, error: null });
+      expect((await pay()).status).toBe(409);
+      chain.maybeSingle.mockReset().mockResolvedValue({ data: null, error: null });
+      expect((await pay()).status).toBe(400);
+    });
+  });
 });

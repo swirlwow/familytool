@@ -260,8 +260,25 @@ insert into settlements(id,workspace_id,settled_date) values(${id(400)},${w},'20
         ";select private.daily_pairs();select private.daily_pairs()",
     );
     await check("sum(amount) val from settlement_offsets", 50);
+    await db.exec(
+      `create table bill_templates(id int,workspace_id uuid,payment_mode text);insert into bill_templates values(1,${w},'status_only'),(2,${w},'status_only'),(3,${w},'ledger');` +
+        fs.readFileSync(
+          "supabase/migrations/20261226040000_link_bill_templates_to_cards.sql",
+          "utf8",
+        ),
+    );
+    await check("count(*) val from bill_templates where card_name is null", 3);
+    const linkCard = (i, holder, name) =>
+      db.exec(
+        `update bill_templates set card_holder=${holder},card_name=${name} where id=${i}`,
+      );
+    await linkCard(1, "'me'", "'card'");
+    await assert.rejects(linkCard(2, "'me'", "'card'"), /unique/);
+    await assert.rejects(linkCard(3, "'me'", "'other'"), /card_link_check/);
+    await assert.rejects(linkCard(2, "null", "'other'"), /card_link_check/);
+    await linkCard(2, "'husband'", "'card'");
     console.log(
-      "PASS edit metadata, edit financial, delete, credit release, reversal, multi-hop, retry, daily pairs, payment dates, atomic import",
+      "PASS edit metadata, edit financial, delete, credit release, reversal, multi-hop, retry, daily pairs, payment dates, atomic import, card links",
     );
   } finally {
     await db.close();

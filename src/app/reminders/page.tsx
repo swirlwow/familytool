@@ -124,7 +124,7 @@ export default function Reminders() {
           ))}
         </div>
         <p className="text-sm text-slate-600">
-          每張信用卡只提醒最新一期，舊期餘額已併入下期。金額只扣除實際繳款。帳單和卡費分列，可能有同一筆支出。回饋依工具內已登錄的規則顯示，過期 30 天後隱藏。
+          每張信用卡只提醒最新一期，舊期餘額已併入下期。已繳到最低應繳的卡片另列為「已繳款，尚未全額繳清」。金額只扣除實際繳款。固定帳單指定對應信用卡後，同一張卡只列一筆。回饋依工具內已登錄的規則顯示，過期 30 天後隱藏。
         </p>
         {message && (
           <p role="status" className="rounded-xl bg-amber-50 p-4">
@@ -175,7 +175,7 @@ export default function Reminders() {
                       )}
                       {r.partial && (
                         <span className="block text-sm text-slate-600">
-                          部分付款，剩餘應繳
+                          {r.minimumMet ? "已繳款，剩餘未繳" : "部分付款，剩餘應繳"}
                         </span>
                       )}
                       {r.needsDetails && (
@@ -186,7 +186,7 @@ export default function Reminders() {
                       {r.days !== null && (
                         <span
                           className={
-                            r.days <= 0 ? "text-rose-700" : "text-teal-800"
+                            r.days <= 0 && !(r.minimumMet && r.days < 0) ? "text-rose-700" : "text-teal-800"
                           }
                         >
                           {r.days === 0

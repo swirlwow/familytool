@@ -13,7 +13,7 @@ export const bill = z.object({
   items:z.array(z.tuple([z.string(),z.number().int()])), payments:z.array(payment)
 });
 export type Bill=z.infer<typeof bill>;
-export const key=(b:Bill)=>(b.holder??"me")+"/"+b.month+"/"+b.name;
+export const key=(b:Pick<Bill,"holder"|"month"|"name">)=>(b.holder??"me")+"/"+b.month+"/"+b.name;
 export const book=z.array(bill).refine(rows=>new Set(rows.map(key)).size===rows.length);
 export function totals(rows:Bill[]){
   let total=0,plan=0,paid=0,balance=0;
