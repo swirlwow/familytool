@@ -1,8 +1,9 @@
 "use client";
 
-import { CreditCard, BadgePercent } from "lucide-react";
+import { BellRing, CreditCard, BadgePercent } from "lucide-react";
 import Link from "next/link";
 import { Wallet, LayoutDashboard, Calculator, Receipt, CalendarDays, ShoppingBasket, Sun, StickyNote, Library, ChartPie, PanelsTopLeft, DatabaseBackup, Settings, House } from "lucide-react";
+import UpcomingPayments from "./UpcomingPayments";
 import "./home-harmony.css";
 
 // Presentation groups only. All existing destinations and descriptions are retained.
@@ -13,6 +14,7 @@ const groups = [
     { name: "拆帳管理", desc: "代墊款計算與批次結清", href: "/settlement", icon: Calculator, color: "orange" },
     { name: "信用卡管理", href: "/cards", icon: CreditCard, desc: "帳單與繳款紀錄", color: "teal" },
     { name: "消費回饋查詢", href: "/cards#rewards", icon: BadgePercent, desc: "比較回饋方案與付款方式", color: "orange" },
+    { name: "到期提醒", href: "/reminders", icon: BellRing, desc: "帳單、信用卡與回饋期限", color: "coral" },
     { name: "帳單管理", desc: "水電信貸等固定支出", href: "/bills", icon: Receipt, color: "blue" },
   ] },
   { title: "投資", tone: "investment", icon: ChartPie, tools: [
@@ -44,6 +46,7 @@ export default function HomePage() {
             <span className="home-prompt">今天要處理什麼？</span>
           </div>
         </header>
+        <UpcomingPayments />
         <div className="home-groups">
           {groups.map((group) => {
             const GroupIcon = group.icon;

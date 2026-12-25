@@ -248,7 +248,7 @@
 .ccstatement>summary,.ccmemo>summary{display:flex;align-items:center;justify-content:space-between}
 .ccstatement>summary:after,.ccmemo>summary:after{content:"+";font:bold 18px/24px Arial;width:24px;text-align:center;background:#edf3fa;border-radius:50%}
 .ccstatement[open]>summary:after,.ccmemo[open]>summary:after{content:"−"}
-.ccbook select,.ccbook input[type=number]{appearance:none;background-image:none}
+.ccbook input[type=number]{appearance:none;background-image:none}
 .ccbook input::-webkit-inner-spin-button,.ccbook input::-webkit-outer-spin-button{appearance:none}
 .ccbook :is(summary,button,input,select):focus-visible{outline:3px solid #7d5bcc;outline-offset:2px}
 @media(max-width:680px){

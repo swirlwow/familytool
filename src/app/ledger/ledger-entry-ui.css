@@ -30,7 +30,7 @@
 .family-content .ledger-pilot .ledger-entry-panel > div { background:linear-gradient(120deg,#fff4f4,#fff0f1) !important; border-color:#ffdce0 !important; padding:16px; }
 .ledger-pilot .ledger-entry-fields { gap:12px; }
 .ledger-pilot .ledger-entry-fields .label-text { color:#26375d !important; font-size:12px; }
-.family-content .ledger-pilot .ledger-entry-fields :is(.input,.select) { border:1px solid #d8deed !important; border-radius:7px !important; background:#fff !important; min-height:40px; height:40px; font-size:14px; }
+.family-content .ledger-pilot .ledger-entry-fields :is(.input,.select) { border:1px solid #d8deed !important; border-radius:7px !important; background-color:#fff !important; min-height:40px; height:40px; font-size:14px; }
 .family-content .ledger-pilot .ledger-entry-fields .choice-field { background:#fff !important; border-color:#f5dce2 !important; padding:8px; }
 .family-content .ledger-pilot .ledger-entry-fields .choice-pill { border-radius:8px; background:#fff; font-size:12px; min-height:34px; }
 .family-content .ledger-pilot .ledger-entry-fields [role="radio"][aria-checked="true"] { background:#ff6b75 !important; border-color:#ff6b75 !important; color:#fff !important; }

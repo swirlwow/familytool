@@ -17,7 +17,7 @@
 .family-content .app-page :is(.input, .select, .textarea) {
   border-radius: 6px !important;
   border-color: var(--ui-line) !important;
-  background: #fff !important;
+  background-color: #fff !important;
   box-shadow: none !important;
   min-width: 0;
 }
@@ -152,4 +152,18 @@ body:has(.family-content .app-page) :is([role="dialog"], [role="alertdialog"]) {
   .family-content .app-page .btn:not(.join-item) { min-height: 42px; }
   .family-content .settings-navigation > a { flex: 1 1 calc(50% - 4px); }
   .family-content .settings-navigation .ledger-settings-nav a { flex: 1 1 calc(50% - 4px); }
+}
+
+/* Tailwind's reset removes the inner spacing of these fields. One-element specificity
+   restores it while spacing set on a field itself (icons, currency signs) still wins. */
+input:where(.input), select:where(.select) { padding-inline: 12px; }
+textarea:where(.textarea) { padding: 10px 12px; }
+/* Every dropdown shows the same arrow. Field backgrounds are set with !important elsewhere, so this must be too. */
+html body :is(.family-shell, .family-dialog) select:not([multiple]) {
+  appearance: none !important;
+  padding-right: 30px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 12px 8px !important;
 }

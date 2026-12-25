@@ -2,12 +2,10 @@
 import { useEffect, useState } from "react";
 import { BellRing, Receipt, CreditCard, Gift } from "lucide-react";
 import Link from "next/link";
-import { WORKSPACE_ID } from "@/lib/appConfig";
-import { supabase } from "@/lib/supabaseClient";
-import { book } from "../cards/model";
+import { loadReminders } from "./load";
 import {
+  dueText,
   taipeiDay,
-  reminders,
   reminderSection,
   reminderSections,
   type Reminder,
@@ -31,53 +29,11 @@ export default function Reminders() {
   useEffect(() => {
     let active = true;
     setMessage("讀取中…");
-    async function load() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user || !WORKSPACE_ID) throw Error();
-      const [response, result] = await Promise.all([
-        fetch(
-          "/api/bills?" +
-            new URLSearchParams({
-              workspace_id: WORKSPACE_ID,
-              scope: "reminders",
-            }),
-          { cache: "no-store" },
-        ),
-        supabase
-          .from("card_books")
-          .select("bills")
-          .eq("owner", user.id)
-          .maybeSingle(),
-      ]);
-      const data = await response.json();
-      if (!response.ok || !Array.isArray(data.data) || result.error)
-        throw Error();
-      let custom = {},
-        warning = "";
-      try {
-        custom =
-          JSON.parse(
-            localStorage.getItem(
-              "familytool.rewards.v1." + user.id + ".rules",
-            ) || "{}",
-          ) || {};
-      } catch {
-        warning = "無法讀取此裝置的自訂規則。";
-      }
-      const next = reminders(
-        day,
-        data.data,
-        book.parse(result.data?.bills ?? []),
-        custom,
-      );
-      if (active) {
-        setRows(next);
-        setMessage(warning);
-      }
-    }
-    load().catch(() => {
+    loadReminders(day).then(({ rows, warning }) => {
+      if (!active) return;
+      setRows(rows);
+      setMessage(warning);
+    }).catch(() => {
       if (active) {
         setRows([]);
         setMessage("提醒資料載入失敗，請確認登入和連線後重新整理。");
@@ -189,13 +145,7 @@ export default function Reminders() {
                             r.days <= 0 && !(r.minimumMet && r.days < 0) ? "text-rose-700" : "text-teal-800"
                           }
                         >
-                          {r.days === 0
-                            ? "今天到期"
-                            : r.days > 0
-                              ? "剩 " + r.days + " 天"
-                              : r.kind === "回饋"
-                                ? "已到期"
-                                : "已過截止日 " + -r.days + " 天"}
+                          {dueText(r)}
                         </span>
                       )}
                     </span>

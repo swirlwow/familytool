@@ -15,6 +15,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { LoadErrorNotice } from "@/components/ui/load-error-notice";
 import controls from "@/components/ui/record-controls.module.css";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { isWishlistItem } from "@/lib/shopping-view";
@@ -110,6 +111,7 @@ export default function ShoppingPage() {
   const [purchaseSource, setPurchaseSource] = useState<ShoppingItem | null>(null);
   const [items, setItems] = useState<ShoppingItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<ShoppingItem | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -128,8 +130,9 @@ export default function ShoppingPage() {
       const json = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(json.error || "讀取失敗");
       setItems(Array.isArray(json.data) ? json.data : []);
-    } catch (error) {
-      toast({ variant: "destructive", title: "讀取待購清單失敗", description: error instanceof Error ? error.message : "請稍後再試" });
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -137,7 +140,6 @@ export default function ShoppingPage() {
 
   useEffect(() => {
     void loadItems();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const visibleItems = useMemo(() => {
@@ -162,6 +164,8 @@ export default function ShoppingPage() {
 
   const activeItems = items.filter((item) => !["purchased", "skipped"].includes(item.status));
   const estimatedTotal = activeItems.reduce((sum, item) => sum + Number(bestShoppingPrice(item.sources) || 0), 0);
+  // Items from an earlier successful load are still worth showing; without them the totals are unknown.
+  const unknown = loadFailed && !items.length;
   const waitingCount = items.filter((item) => item.status === "waiting_sale").length;
 
   async function saveItem(input: Record<string, unknown>, id?: string, forceDuplicate = false): Promise<ShoppingItem | null> {
@@ -256,6 +260,12 @@ export default function ShoppingPage() {
     <main style={SHOPPING_THEME} className="app-page everyday-pilot shopping-pilot"><div className="app-page-inner max-w-[1500px]">
       <div className={controls.tabs} role="group" aria-label="採買頁面"><button className={controls.tab} aria-pressed={tab === "wishlist"} onClick={() => setTab("wishlist")}>待購清單</button><button className={controls.tab} aria-pressed={tab === "purchases"} onClick={() => setTab("purchases")}>購買紀錄</button></div>
       <div hidden={tab !== "wishlist"} className="space-y-5">
+      {loadFailed && <LoadErrorNotice
+        title="待購清單讀取失敗"
+        description={unknown ? "目前無法確認清單內容與金額。請檢查連線後重試。" : "目前顯示上次成功載入的資料。"}
+        busy={loading}
+        onRetry={() => void loadItems()}
+      />}
       <section className="overflow-hidden rounded-[26px] border border-[var(--ft-line)] bg-[var(--ft-paper)] shadow-[var(--ft-shadow)]">
         <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(420px,0.78fr)] lg:p-7">
           <div className="shopping-introduction flex items-start gap-4">
@@ -274,7 +284,7 @@ export default function ShoppingPage() {
               <Link2 className="h-4 w-4 text-[var(--ft-peach)]" />快速收進清單
             </label>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <input id="quick-shopping" className="input input-bordered h-11 min-h-0 flex-1 rounded-xl border-[var(--ft-line)] bg-white text-[var(--ft-plum)]" placeholder="貼上商品連結，或直接輸入品名" value={quickValue} onChange={(event) => setQuickValue(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void quickAdd()} />
+              <input id="quick-shopping" className="input input-bordered h-11 min-h-0 flex-none rounded-xl border-[var(--ft-line)] bg-white text-[var(--ft-plum)] sm:flex-1" placeholder="貼上商品連結，或直接輸入品名" value={quickValue} onChange={(event) => setQuickValue(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void quickAdd()} />
               <button className={controls.button} disabled={!quickValue.trim() || quickSaving} onClick={() => void quickAdd()}>
                 {quickSaving ? <span className="loading loading-spinner loading-sm" /> : <Plus className="h-4 w-4" />}加入
               </button>
@@ -284,13 +294,13 @@ export default function ShoppingPage() {
 
         <div className="grid border-t border-[var(--ft-line)] sm:grid-cols-3">
           <div className="flex items-center gap-3 px-5 py-4 sm:border-r sm:border-[var(--ft-line)]">
-            <ShoppingBasket className="h-5 w-5 text-[var(--ft-rose)]" /><div><span className="text-xs text-[var(--ft-plum-soft)]">待處理</span><strong className="ml-2 text-xl text-[var(--ft-plum)]">{activeItems.length}</strong></div>
+            <ShoppingBasket className="h-5 w-5 text-[var(--ft-rose)]" /><div><span className="text-xs text-[var(--ft-plum-soft)]">待處理</span><strong className="ml-2 text-xl text-[var(--ft-plum)]">{unknown ? "—" : activeItems.length}</strong></div>
           </div>
           <div className="flex items-center gap-3 border-y border-[var(--ft-line)] px-5 py-4 sm:border-y-0 sm:border-r">
-            <BadgeDollarSign className="h-5 w-5 text-emerald-600" /><div><span className="text-xs text-[var(--ft-plum-soft)]">預估合計</span><strong className="ml-2 text-xl text-[var(--ft-plum)]">{priceText(estimatedTotal)}</strong></div>
+            <BadgeDollarSign className="h-5 w-5 text-emerald-600" /><div><span className="text-xs text-[var(--ft-plum-soft)]">預估合計</span><strong className="ml-2 text-xl text-[var(--ft-plum)]">{unknown ? "—" : priceText(estimatedTotal)}</strong></div>
           </div>
           <div className="flex items-center gap-3 px-5 py-4">
-            <CalendarClock className="h-5 w-5 text-violet-600" /><div><span className="text-xs text-[var(--ft-plum-soft)]">等待優惠</span><strong className="ml-2 text-xl text-[var(--ft-plum)]">{waitingCount}</strong></div>
+            <CalendarClock className="h-5 w-5 text-violet-600" /><div><span className="text-xs text-[var(--ft-plum-soft)]">等待優惠</span><strong className="ml-2 text-xl text-[var(--ft-plum)]">{unknown ? "—" : waitingCount}</strong></div>
           </div>
         </div>
       </section>
@@ -300,7 +310,7 @@ export default function ShoppingPage() {
           <div className="flex gap-2 overflow-x-auto pb-1">
             {STATUS_OPTIONS.map((option) => (
               <button key={option.value} className={`shrink-0 rounded-full border px-3.5 py-2 text-sm font-bold transition ${statusFilter === option.value ? "border-[var(--ft-rose)] bg-[var(--ft-rose-pale)] text-[var(--ft-rose)]" : "border-[var(--ft-line)] bg-white text-[var(--ft-plum-soft)] hover:border-[#d7b9c8]"}`} onClick={() => setStatusFilter(option.value)}>
-                {option.label}{option.value !== "all" && <span className="ml-1.5 opacity-60">{items.filter((item) => item.status === option.value).length}</span>}
+                {option.label}{option.value !== "all" && !unknown && <span className="ml-1.5 opacity-60">{items.filter((item) => item.status === option.value).length}</span>}
               </button>
             ))}
           </div>
@@ -325,7 +335,7 @@ export default function ShoppingPage() {
 
       {loading ? (
         <div className="flex min-h-56 items-center justify-center"><span className="loading loading-spinner loading-lg text-[var(--ft-rose)]" /></div>
-      ) : visibleItems.length === 0 ? (
+      ) : unknown ? null : visibleItems.length === 0 ? (
         <section className="flex min-h-64 flex-col items-center justify-center rounded-[24px] border border-dashed border-[var(--ft-line)] bg-[var(--ft-paper)] p-8 text-center">
           <PackageCheck className="mb-3 h-10 w-10 text-[#d9b6a0]" /><h2 className="font-black text-[var(--ft-plum)]">目前沒有符合的待購項目</h2><p className="mt-1 text-sm text-[var(--ft-plum-soft)]">貼上連結即可先保存，不需要一次填完所有資料。</p>
         </section>
