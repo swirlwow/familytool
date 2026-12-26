@@ -62,6 +62,7 @@
 .invoice-cards del { display:block; color:#8a93a8; }
 .invoice-cards mark { display:inline-block; margin-left:6px; padding:0 6px; border-radius:5px; background:#ffe8dc; color:#8a3a12; }
 .invoice-cards ins { display:block; padding:2px 6px; border-radius:5px; background:#dff5ea; color:#12613f; text-decoration:none; }
+.invoice-cards textarea { display:block; width:100%; margin-top:4px; padding:8px 10px; border:1px solid #9ed3b8; border-radius:8px; background:#f1fbf6; color:#12613f; font-size:16px; line-height:1.5; resize:vertical; field-sizing:content; min-height:44px; max-height:240px; }
 .invoice-compare button { min-height:44px; padding:0 14px; border:1px solid #cdbdf0; border-radius:8px; background:#fff; color:#7047c6; font-size:14px; font-weight:700; }
 .invoice-compare > button { justify-self:start; }
 .family-content .invoice-compare button.same { background:#7047c6; border-color:#7047c6; color:#fff; }

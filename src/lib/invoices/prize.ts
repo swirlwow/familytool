@@ -42,7 +42,7 @@ export function parseFeed(xml: string, period: string): Winning | null {
 
 const tiers: [number, string, number][] = [[8, "頭獎", 200_000], [7, "二獎", 40_000], [6, "三獎", 10_000], [5, "四獎", 4_000], [4, "五獎", 1_000], [3, "六獎", 200]];
 
-/** Only the highest prize counts: one invoice can claim one. Cloud-only prizes are drawn from a separate list and are not covered. */
+/** Only the highest prize counts: one invoice can claim one. Cloud-only prizes are looked up in cloud.ts. */
 export function prizeFor(invoiceNumber: string, winning: Winning): Prize | null {
   const digits = invoiceNumber.slice(-8);
   if (digits === winning.special) return { name: "特別獎", amount: 10_000_000 };
@@ -53,9 +53,10 @@ export function prizeFor(invoiceNumber: string, winning: Winning): Prize | null 
   return winning.extraSixth.includes(digits.slice(-3)) ? { name: "增開六獎", amount: 200 } : null;
 }
 
-/** What the page shows: our own check first, then whatever the invoice service reported, which may include cloud-only prizes. */
-export function prizeOn(invoice: Invoice, winning: Winning | null): { name: string; amount: number | null } | null {
-  return (winning && prizeFor(invoice.number, winning)) ?? (invoice.prize.won ? { name: "中獎", amount: invoice.prize.amount } : null);
+/** What the page shows: the higher of our own two checks, then whatever the invoice service reported. */
+export function prizeOn(invoice: Invoice, winning: Winning | null, cloud: Prize | null = null): { name: string; amount: number | null } | null {
+  const regular = winning && prizeFor(invoice.number, winning);
+  return (cloud && regular ? (cloud.amount > regular.amount ? cloud : regular) : cloud ?? regular) ?? (invoice.prize.won ? { name: "中獎", amount: invoice.prize.amount } : null);
 }
 
 /** Drawn on the 25th after the period, then claimable from the 6th of the next month for three months. */
@@ -68,7 +69,7 @@ export function claimRange(period: string) {
 
 const storageKey = (period: string) => `familytool.invoices.v1.winning.${period}`;
 
-/** Winning numbers are public, so the browser may keep them. No invoice is stored. */
+/** Winning numbers are public, so the browser may keep them. */
 export function savedWinning(period: string): Winning | null {
   if (!isPeriod(period)) return null;
   try {
@@ -81,4 +82,30 @@ export function savedWinning(period: string): Winning | null {
 
 export function saveWinning(period: string, winning: Winning) {
   try { localStorage.setItem(storageKey(period), JSON.stringify(winning)); } catch { /* Shown until the page closes. */ }
+}
+
+/** How many numbers one request looks up, so that it finishes well within the server's time limit. */
+export const CLOUD_BATCH = 20;
+/** Which numbers were looked up among the cloud-invoice prizes, and which of them won. */
+export type CloudChecked = { numbers: string[]; wins: Record<string, Prize> };
+export const noCloudChecked: CloudChecked = { numbers: [], wins: {} };
+const cloudKey = (period: string) => `familytool.invoices.v1.cloud.${period}`;
+
+export function isPrizes(value: unknown): value is Record<string, Prize> {
+  return !!value && typeof value === "object" && !Array.isArray(value)
+    && Object.values(value).every(prize => !!prize && typeof prize.name === "string" && typeof prize.amount === "number");
+}
+
+/** Keeps invoice numbers only, in this browser, so that a checked period is not looked up again. */
+export function savedCloud(period: string): CloudChecked {
+  try {
+    const value = JSON.parse(localStorage.getItem(cloudKey(period)) || "null") as CloudChecked | null;
+    return value && Array.isArray(value.numbers) && value.numbers.every(number => typeof number === "string") && isPrizes(value.wins) ? value : noCloudChecked;
+  } catch {
+    return noCloudChecked;
+  }
+}
+
+export function saveCloud(period: string, checked: CloudChecked) {
+  try { localStorage.setItem(cloudKey(period), JSON.stringify(checked)); } catch { /* Shown until the page closes. */ }
 }
