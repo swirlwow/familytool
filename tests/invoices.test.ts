@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { fetchInvoices, mergeRows, readRpc } from "@/lib/invoices/client";
-import { canImport, contentFor, evenSplit, findRecorded, gapLabel, importKey, merchantFor, wasMatched, type RecordedEntry } from "@/lib/invoices/draft";
+import { addInvoiceNote, canImport, contentFor, evenSplit, findRecorded, gapLabel, importKey, merchantFor, removeInvoiceNote, type RecordedEntry } from "@/lib/invoices/draft";
 import { invoiceDate, parseInvoicePage } from "@/lib/invoices/parse";
 import { isDrawn, isPeriod, periodLabel, periodOf, periodRange, recentPeriods, taiwanToday } from "@/lib/invoices/period";
 
@@ -152,7 +152,7 @@ describe("MCP connection", () => {
 describe("ledger drafts", () => {
   const invoice = parseInvoicePage(page([raw("AB12345678")])).invoices[0];
   const entry = (extra: Partial<RecordedEntry>): RecordedEntry => ({ id: "1", entry_date: "2026-12-20", amount: 120, merchant: null, consumption_content: null, request_key: null,
-    note: null, category_id: null, pay_method: null, payer_id: null, ledger_splits: [], ...extra });
+    note: null, category_id: null, pay_method: null, payer_id: null, bill_instance_id: null, ledger_splits: [], ...extra });
   it("recognises an imported invoice even after its date or amount was edited", () => {
     const done = entry({ entry_date: "2026-10-01", amount: 5, request_key: importKey("11512", "AB12345678") });
     expect(findRecorded("11512", invoice, [done]).imported).toBe(done);
@@ -163,12 +163,37 @@ describe("ledger drafts", () => {
       entry({ id: "other-invoice", request_key: importKey("11512", "AB99999999") })];
     expect(findRecorded("11512", invoice, entries).similar.map(item => item.id)).toEqual(["near"]);
   });
-  it("lists the closest date first and tells imported entries from matched ones", () => {
+  it("looks further for utility and phone bills, but only at entries for the same service", () => {
+    const similar = (seller: string, item: string, date: string, extra: Partial<RecordedEntry>) => findRecorded("11512",
+      { ...invoice, seller, date, items: [{ name: item, quantity: 1, amount: 120 }] }, [entry({ id: "x", entry_date: "2026-12-06", ...extra })]).similar.length;
+    const gas = { merchant: "欣高石油氣", consumption_content: "Bill payment: 瓦斯費", bill_instance_id: "b" };
+    expect(similar("欣高石油氣股份有限公司", "11511-氣費", "2026-12-10", gas)).toBe(1);
+    expect(similar("欣高石油氣股份有限公司", "11511-氣費", "2026-11-01", { ...gas, merchant: null, bill_instance_id: null })).toBe(1);
+    expect(similar("欣高石油氣股份有限公司", "11511-氣費", "2026-10-20", gas)).toBe(0);
+    expect(similar("欣高石油氣股份有限公司", "11511-氣費", "2026-12-10", { merchant: "晚餐" })).toBe(0);
+    expect(similar("台灣電力股份有限公司", "電費", "2026-12-10", gas)).toBe(0);
+    expect(similar("測試商店", "牛奶", "2026-12-10", gas)).toBe(0);
+    const phone = { merchant: null, consumption_content: "Bill payment: 網路費", bill_instance_id: "b" };
+    expect(similar("中華電信股份有限公司", "電信費", "2026-12-26", phone)).toBe(1);
+    expect(similar("中華電信股份有限公司", "電信費", "2026-12-27", phone)).toBe(0);
+    expect(similar("測試影音股份有限公司", "月費", "2026-12-20", { merchant: "測試影音", bill_instance_id: "b" })).toBe(1);
+    expect(similar("測試影音股份有限公司", "月費", "2026-12-20", { merchant: "測試影音" })).toBe(0);
+  });
+  it("lists the closest date first", () => {
     const entries = [entry({ id: "late", entry_date: "2026-12-22" }), entry({ id: "same" }), entry({ id: "early", entry_date: "2026-12-19" })];
     expect(findRecorded("11512", invoice, entries).similar.map(item => item.id)).toEqual(["same", "early", "late"]);
     expect([gapLabel("2026-12-20", "2026-12-20"), gapLabel("2026-12-20", "2026-12-19"), gapLabel("2026-12-20", "2026-12-22")]).toEqual(["同一天", "早 1 天", "晚 2 天"]);
-    expect(wasMatched({ note: "發票 AB12345678" }, "AB12345678")).toBe(false);
-    expect(wasMatched({ note: null }, "AB12345678")).toBe(true);
+  });
+  it("adds the number to a note once and removes only what it added", () => {
+    const number = "AB12345678";
+    for (const [before, after] of [[null, "發票 AB12345678"], ["週末", "週末；發票 AB12345678"]] as const) {
+      expect(addInvoiceNote(before, number)).toBe(after);
+      expect(addInvoiceNote(after, number)).toBe(after);
+      expect(removeInvoiceNote(after, number)).toBe(before);
+    }
+    expect(addInvoiceNote("AB12345678 已報帳", number)).toBe("AB12345678 已報帳");
+    expect(removeInvoiceNote("AB12345678 已報帳", number)).toBe("AB12345678 已報帳");
+    expect(removeInvoiceNote(null, number)).toBeNull();
   });
   it("prefills shop, content and an even split", () => {
     expect(merchantFor("統一超商股份有限公司第一門市", ["7-ELEVEN", "全聯"])).toBe("7-ELEVEN");

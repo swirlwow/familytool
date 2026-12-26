@@ -12,7 +12,7 @@ import { useMasterData } from "@/hooks/useMasterData";
 import { toast } from "@/hooks/use-toast";
 import { WORKSPACE_ID } from "@/lib/appConfig";
 import { getErrorMessage } from "@/lib/client/feedback";
-import { canImport, contentFor, evenSplit, findRecorded, importKey, merchantFor, wasMatched, type Draft, type RecordedEntry } from "@/lib/invoices/draft";
+import { canImport, contentFor, evenSplit, findRecorded, importKey, invoiceNote, merchantFor, type Draft, type RecordedEntry } from "@/lib/invoices/draft";
 import type { Invoice } from "@/lib/invoices/parse";
 import { isDrawn, periodLabel, recentPeriods, taiwanToday } from "@/lib/invoices/period";
 import { validateSplits } from "@/lib/ledger/splits";
@@ -148,14 +148,14 @@ export default function InvoiceImportPage() {
       const json = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(getErrorMessage(json, "核對結果沒有儲存，請重試"));
       setRecorded(current => current.map(item => item.id === entry.id
-        ? { ...item, request_key: matched ? importKey(result.period, invoice.number) : null,
+        ? { ...item, request_key: matched ? importKey(result.period, invoice.number) : null, note: json.note ?? null,
           consumption_content: next === undefined ? item.consumption_content : next } : item));
       setReplaced(current => (matched && content !== undefined ? { ...current, [entry.id]: { before: entry.consumption_content, after: content } } : without(current, entry.id)));
-      if (next !== undefined) clearLedgerMonthCache();
+      clearLedgerMonthCache();
       if (matched) { setDrafts(current => without(current, invoice.number)); setErrors(current => without(current, invoice.number)); }
-      toast({ title: matched ? "已標示為同一筆" : "已取消對應", description: next !== undefined
-        ? matched ? "已用發票更新消費內容，其他欄位沒有更動。" : "消費內容已改回原本的樣子。"
-        : "原本的帳目沒有更動。" });
+      toast({ title: matched ? "已標示為同一筆" : "已取消對應", description: matched
+        ? `備註已有發票號碼${next === undefined ? "" : "，消費內容也已更新"}。其他欄位沒有更動。`
+        : `已移除備註裡的發票號碼${next === undefined ? "" : "，消費內容也已改回原本的樣子"}。` });
     } catch (error) {
       toast({ variant: "destructive", title: "無法儲存核對結果", description: getErrorMessage(error, "請稍後再試") });
     } finally {
@@ -194,7 +194,7 @@ export default function InvoiceImportPage() {
           body: JSON.stringify({
             workspace_id: WORKSPACE_ID, entry_date: invoice.date, type: "expense", amount: invoice.amount,
             category_id: draft.category_id || null, pay_method: draft.pay_method || null, merchant: draft.merchant.trim() || null,
-            consumption_content: draft.consumption_content || null, note: `發票 ${invoice.number}`,
+            consumption_content: draft.consumption_content || null, note: invoiceNote(invoice.number),
             payer_id: draft.payer_id || null, splits: draft.splits, request_key: importKey(result.period, invoice.number),
           }),
         });
@@ -218,7 +218,7 @@ export default function InvoiceImportPage() {
         : { title: `已新增 ${saved.length} 筆記帳` });
     } catch {
       setResult(null); setDrafts({}); setErrors({});
-      setFailure({ message: "無法確認寫入結果。請重新讀取，已寫入的發票會標示為已匯入，不會重複記帳。" });
+      setFailure({ message: "無法確認寫入結果。請重新讀取，已寫入的發票會標示為已記過，不會重複記帳。" });
     } finally {
       setSaving(false); setConfirming(false);
     }
@@ -312,14 +312,14 @@ export default function InvoiceImportPage() {
                     <strong>{invoice.seller || "未提供店家"}</strong>
                     <small>{invoice.date.slice(5).replace("-", "/")}・{invoice.number}{invoice.items.length > 0 && `・${contentFor(invoice)}`}</small>
                     <span className="invoice-badges">
-                      {imported && <em className="done">{wasMatched(imported, invoice.number) ? `已記過：${imported.entry_date.slice(5).replace("-", "/")} ${imported.merchant || imported.consumption_content || "未填店家"}` : "已匯入"}</em>}
+                      {imported && <em className="done">{`已記過：${imported.entry_date.slice(5).replace("-", "/")} ${imported.merchant || imported.consumption_content || "未填店家"}`}</em>}
                       {invoice.prize.won && <em className="won">中獎{invoice.prize.amount ? ` ${money(invoice.prize.amount)}` : ""}</em>}
                       {!usable && <em>{invoice.conflict ? "同一號碼有不同日期或金額，請核對後手動記帳" : invoice.amount > 0 ? "外幣發票，請手動記帳" : "金額為 0，不需記帳"}</em>}
                     </span>
                   </span>
                   <b>{invoice.currency === "TWD" || invoice.currency === "NTD" ? money(invoice.amount) : `${invoice.currency} ${invoice.amount.toLocaleString()}`}</b>
                 </label>
-                {imported && wasMatched(imported, invoice.number) && <button type="button" className="invoice-match" disabled={matching || saving} onClick={() => void match(invoice, imported, false)}>取消對應</button>}
+                {imported && <button type="button" className="invoice-match" disabled={matching || saving} onClick={() => void match(invoice, imported, false)}>取消對應</button>}
                 {matches.length > 0 && <>
                   <button type="button" className="invoice-match similar" aria-expanded={open} onClick={() => setOpened(current => ({ ...current, [invoice.number]: !open }))}>
                     <span>可能已記過：{matches.slice(0, 2).map(entry =>

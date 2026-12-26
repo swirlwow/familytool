@@ -1,4 +1,3 @@
-import { shiftDate } from "./period";
 import type { Invoice } from "./parse";
 
 export type RecordedEntry = {
@@ -12,6 +11,7 @@ export type RecordedEntry = {
   category_id: string | null;
   pay_method: string | null;
   payer_id: string | null;
+  bill_instance_id: string | null;
   ledger_splits: { payer_id: string; amount: number }[] | null;
 };
 
@@ -28,8 +28,20 @@ export type Draft = {
 /** Stored as the ledger request key, so the database itself refuses to record one invoice twice. */
 export const importKey = (period: string, number: string) => `invoice:${period}:${number}`;
 
-/** Entries written by the import carry the invoice number in the note; the others were matched by hand. */
-export const wasMatched = (entry: Pick<RecordedEntry, "note">, number: string) => !entry.note?.includes(number);
+export const invoiceNote = (number: string) => `發票 ${number}`;
+
+/** Adds the invoice number after what the note already says, once. */
+export function addInvoiceNote(note: string | null, number: string) {
+  if (note?.includes(number)) return note;
+  return note?.trim() ? `${note}；${invoiceNote(number)}` : invoiceNote(number);
+}
+
+/** Takes the number away again, but only from the end, where addInvoiceNote puts it. */
+export function removeInvoiceNote(note: string | null, number: string) {
+  const mark = invoiceNote(number);
+  if (!note?.endsWith(mark)) return note;
+  return note.slice(0, -mark.length).replace(/；$/, "") || null;
+}
 
 const dayGap = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;
 
@@ -41,14 +53,37 @@ export function gapLabel(invoiceDate: string, entryDate: string) {
 export const canImport = (invoice: Invoice) => !invoice.conflict && invoice.amount > 0 && ["TWD", "NTD"].includes(invoice.currency);
 
 /** Card purchases are often entered a day or two late, so look three days either way. */
+const PURCHASE_DAYS = 3;
+/** Metered bills are paid weeks from the invoice date. Their amounts vary, so neighbouring bills rarely look alike. */
+const METERED_DAYS = 45;
+/** Phone, internet and other fixed fees repeat the same amount monthly, so stay well within one month. */
+const FIXED_DAYS = 20;
+export const MAX_MATCH_DAYS = METERED_DAYS;
+
+const services = [
+  { invoice: /石油氣|天然氣|瓦斯股份|瓦斯費|氣費/, entry: /石油氣|天然氣|瓦斯|氣費/, days: METERED_DAYS },
+  { invoice: /台灣電力|臺灣電力|(?<!充)電費/, entry: /台電|台灣電力|臺灣電力|(?<!充)電費/, days: METERED_DAYS },
+  { invoice: /自來水|水費/, entry: /自來水|水費/, days: METERED_DAYS },
+  { invoice: /電信|台灣大哥大|臺灣大哥大|遠傳|寬頻|網路費/, entry: /電信|台灣大|臺灣大|遠傳|寬頻|網路費|手機費|電話費/, days: FIXED_DAYS },
+];
+
+/** How far apart the two dates may be. Only entries that name the same service, or bill payments to the same shop, get more than three days. */
+function matchDays(invoice: Invoice, entry: RecordedEntry) {
+  const printed = [invoice.seller, ...invoice.items.map(item => item.name)].join(" ");
+  const written = [entry.merchant, entry.consumption_content, entry.note].filter(Boolean).join(" ");
+  const service = services.find(item => item.invoice.test(printed) && item.entry.test(written));
+  if (service) return service.days;
+  const merchant = entry.merchant?.trim().toLocaleLowerCase();
+  return entry.bill_instance_id && merchant && invoice.seller.toLocaleLowerCase().includes(merchant) ? FIXED_DAYS : PURCHASE_DAYS;
+}
+
 export function findRecorded(period: string, invoice: Invoice, entries: RecordedEntry[]) {
   const imported = entries.find(entry => entry.request_key === importKey(period, invoice.number)) ?? null;
   if (imported) return { imported, similar: [] };
-  const from = shiftDate(invoice.date, -3), to = shiftDate(invoice.date, 3);
   return {
     imported,
     similar: entries.filter(entry => !entry.request_key?.startsWith("invoice:") && Number(entry.amount) === invoice.amount
-      && entry.entry_date >= from && entry.entry_date <= to)
+      && dayGap(invoice.date, entry.entry_date) <= matchDays(invoice, entry))
       .sort((a, b) => dayGap(invoice.date, a.entry_date) - dayGap(invoice.date, b.entry_date)),
   };
 }

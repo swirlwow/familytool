@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { contentFor, gapLabel, type RecordedEntry } from "@/lib/invoices/draft";
+import { contentFor, gapLabel, invoiceNote, type RecordedEntry } from "@/lib/invoices/draft";
 import type { Invoice } from "@/lib/invoices/parse";
 
 const money = (value: number) => `$${Number(value).toLocaleString()}`;
@@ -40,7 +40,7 @@ export function MatchPanel({ invoice, entries, categoryName, payerName, busy, on
           <dt>金額</dt><dd>{money(entry.amount)}</dd>
           <dt>店家</dt><dd>{entry.merchant || "未填"}</dd>
           <dt>內容</dt><dd>{updates(entry) ? <>{entry.consumption_content && <del>{entry.consumption_content}</del>}<ins>{content}</ins></> : entry.consumption_content || "未填"}</dd>
-          {entry.note && <><dt>備註</dt><dd>{entry.note}</dd></>}
+          <dt>備註</dt><dd>{entry.note}{!entry.note?.includes(invoice.number) && <ins>{invoiceNote(invoice.number)}</ins>}</dd>
           <dt>分類</dt><dd>{categoryName(entry.category_id) || "未分類"}</dd>
           <dt>付款</dt><dd>{[entry.pay_method, payerName(entry.payer_id)].filter(Boolean).join("・") || "未填"}</dd>
           {!!entry.ledger_splits?.length && <><dt>拆帳</dt><dd>{entry.ledger_splits.map(split => `${payerName(split.payer_id)} ${money(split.amount)}`).join("、")}</dd></>}
