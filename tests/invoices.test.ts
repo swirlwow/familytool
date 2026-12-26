@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { fetchInvoices, mergeRows, readRpc } from "@/lib/invoices/client";
-import { canImport, contentFor, evenSplit, findRecorded, gapLabel, importKey, merchantFor, wasMatched, type RecordedEntry } from "@/lib/invoices/draft";
+import { addInvoiceNote, canImport, contentFor, evenSplit, findRecorded, gapLabel, importKey, merchantFor, removeInvoiceNote, type RecordedEntry } from "@/lib/invoices/draft";
 import { invoiceDate, parseInvoicePage } from "@/lib/invoices/parse";
 import { isDrawn, isPeriod, periodLabel, periodOf, periodRange, recentPeriods, taiwanToday } from "@/lib/invoices/period";
 
@@ -179,12 +179,21 @@ describe("ledger drafts", () => {
     expect(similar("測試影音股份有限公司", "月費", "2026-12-20", { merchant: "測試影音", bill_instance_id: "b" })).toBe(1);
     expect(similar("測試影音股份有限公司", "月費", "2026-12-20", { merchant: "測試影音" })).toBe(0);
   });
-  it("lists the closest date first and tells imported entries from matched ones", () => {
+  it("lists the closest date first", () => {
     const entries = [entry({ id: "late", entry_date: "2026-12-22" }), entry({ id: "same" }), entry({ id: "early", entry_date: "2026-12-19" })];
     expect(findRecorded("11512", invoice, entries).similar.map(item => item.id)).toEqual(["same", "early", "late"]);
     expect([gapLabel("2026-12-20", "2026-12-20"), gapLabel("2026-12-20", "2026-12-19"), gapLabel("2026-12-20", "2026-12-22")]).toEqual(["同一天", "早 1 天", "晚 2 天"]);
-    expect(wasMatched({ note: "發票 AB12345678" }, "AB12345678")).toBe(false);
-    expect(wasMatched({ note: null }, "AB12345678")).toBe(true);
+  });
+  it("adds the number to a note once and removes only what it added", () => {
+    const number = "AB12345678";
+    for (const [before, after] of [[null, "發票 AB12345678"], ["週末", "週末；發票 AB12345678"]] as const) {
+      expect(addInvoiceNote(before, number)).toBe(after);
+      expect(addInvoiceNote(after, number)).toBe(after);
+      expect(removeInvoiceNote(after, number)).toBe(before);
+    }
+    expect(addInvoiceNote("AB12345678 已報帳", number)).toBe("AB12345678 已報帳");
+    expect(removeInvoiceNote("AB12345678 已報帳", number)).toBe("AB12345678 已報帳");
+    expect(removeInvoiceNote(null, number)).toBeNull();
   });
   it("prefills shop, content and an even split", () => {
     expect(merchantFor("統一超商股份有限公司第一門市", ["7-ELEVEN", "全聯"])).toBe("7-ELEVEN");

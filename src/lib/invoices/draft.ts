@@ -28,8 +28,20 @@ export type Draft = {
 /** Stored as the ledger request key, so the database itself refuses to record one invoice twice. */
 export const importKey = (period: string, number: string) => `invoice:${period}:${number}`;
 
-/** Entries written by the import carry the invoice number in the note; the others were matched by hand. */
-export const wasMatched = (entry: Pick<RecordedEntry, "note">, number: string) => !entry.note?.includes(number);
+export const invoiceNote = (number: string) => `發票 ${number}`;
+
+/** Adds the invoice number after what the note already says, once. */
+export function addInvoiceNote(note: string | null, number: string) {
+  if (note?.includes(number)) return note;
+  return note?.trim() ? `${note}；${invoiceNote(number)}` : invoiceNote(number);
+}
+
+/** Takes the number away again, but only from the end, where addInvoiceNote puts it. */
+export function removeInvoiceNote(note: string | null, number: string) {
+  const mark = invoiceNote(number);
+  if (!note?.endsWith(mark)) return note;
+  return note.slice(0, -mark.length).replace(/；$/, "") || null;
+}
 
 const dayGap = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;
 
