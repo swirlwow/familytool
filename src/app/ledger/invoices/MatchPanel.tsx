@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { contentFor, gapLabel, invoiceNote, type RecordedEntry } from "@/lib/invoices/draft";
+import { amountGap, contentFor, gapLabel, invoiceNote, namesInvoice, type RecordedEntry } from "@/lib/invoices/draft";
 import type { Invoice } from "@/lib/invoices/parse";
 
 const money = (value: number) => `$${Number(value).toLocaleString()}`;
@@ -37,10 +37,10 @@ export function MatchPanel({ invoice, entries, categoryName, payerName, busy, on
         <h3>已記的帳{entries.length > 1 ? ` ${index + 1}` : ""}</h3>
         <dl>
           <dt>日期</dt><dd>{entry.entry_date}（{gapLabel(invoice.date, entry.entry_date)}）</dd>
-          <dt>金額</dt><dd>{money(entry.amount)}</dd>
+          <dt>金額</dt><dd>{money(entry.amount)}{amountGap(invoice, entry) && <mark>{amountGap(invoice, entry)}</mark>}</dd>
           <dt>店家</dt><dd>{entry.merchant || "未填"}</dd>
           <dt>內容</dt><dd>{updates(entry) ? <>{entry.consumption_content && <del>{entry.consumption_content}</del>}<ins>{content}</ins></> : entry.consumption_content || "未填"}</dd>
-          <dt>備註</dt><dd>{entry.note}{!entry.note?.includes(invoice.number) && <ins>{invoiceNote(invoice.number)}</ins>}</dd>
+          <dt>備註</dt><dd>{entry.note}{namesInvoice(entry.note, invoice.number) ? <mark>號碼相同</mark> : <ins>{invoiceNote(invoice.number)}</ins>}</dd>
           <dt>分類</dt><dd>{categoryName(entry.category_id) || "未分類"}</dd>
           <dt>付款</dt><dd>{[entry.pay_method, payerName(entry.payer_id)].filter(Boolean).join("・") || "未填"}</dd>
           {!!entry.ledger_splits?.length && <><dt>拆帳</dt><dd>{entry.ledger_splits.map(split => `${payerName(split.payer_id)} ${money(split.amount)}`).join("、")}</dd></>}
@@ -49,6 +49,7 @@ export function MatchPanel({ invoice, entries, categoryName, payerName, busy, on
           <input type="checkbox" checked={updates(entry)} disabled={busy} onChange={event => setChoices(current => ({ ...current, [entry.id]: event.target.checked }))} />
           {entry.consumption_content ? "改用發票的內容" : "帶入發票的內容"}
         </label>}
+        {amountGap(invoice, entry) && <p className="invoice-hint">金額和拆帳會維持原本的記帳，要修改請到記帳頁。</p>}
         <button type="button" className="same" disabled={busy} onClick={() => onSame(entry, updates(entry) ? content : undefined)}>
           {updates(entry) ? "是同一筆，更新內容" : "是同一筆，不匯入"}
         </button>

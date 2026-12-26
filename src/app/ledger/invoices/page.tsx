@@ -12,7 +12,7 @@ import { useMasterData } from "@/hooks/useMasterData";
 import { toast } from "@/hooks/use-toast";
 import { WORKSPACE_ID } from "@/lib/appConfig";
 import { getErrorMessage } from "@/lib/client/feedback";
-import { canImport, contentFor, evenSplit, findRecorded, importKey, invoiceNote, merchantFor, type Draft, type RecordedEntry } from "@/lib/invoices/draft";
+import { amountGap, canImport, contentFor, evenSplit, findRecorded, importKey, invoiceNote, merchantFor, namesInvoice, paidWithPoints, type Draft, type RecordedEntry } from "@/lib/invoices/draft";
 import type { Invoice } from "@/lib/invoices/parse";
 import { isDrawn, periodLabel, recentPeriods, taiwanToday } from "@/lib/invoices/period";
 import { validateSplits } from "@/lib/ledger/splits";
@@ -60,6 +60,8 @@ export default function InvoiceImportPage() {
   const [different, setDifferent] = useState<Record<string, boolean>>({});
   /** What a match replaced, so that undoing it on this page can put the text back. */
   const [replaced, setReplaced] = useState<Record<string, { before: string | null; after: string }>>({});
+  /** Entries whose note already had the number before the match, so undoing must leave it there. */
+  const [ownNumber, setOwnNumber] = useState<Record<string, boolean>>({});
   const [matching, setMatching] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -143,6 +145,7 @@ export default function InvoiceImportPage() {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ workspace_id: WORKSPACE_ID, period: result.period, number: invoice.number, entry_id: entry.id, matched,
+          ...(!matched && ownNumber[entry.id] ? { keep_note: true } : {}),
           ...(next === undefined ? {} : { content: next, seen_content: entry.consumption_content }) }),
       });
       const json = await response.json().catch(() => ({}));
@@ -151,11 +154,12 @@ export default function InvoiceImportPage() {
         ? { ...item, request_key: matched ? importKey(result.period, invoice.number) : null, note: json.note ?? null,
           consumption_content: next === undefined ? item.consumption_content : next } : item));
       setReplaced(current => (matched && content !== undefined ? { ...current, [entry.id]: { before: entry.consumption_content, after: content } } : without(current, entry.id)));
+      if (matched) setOwnNumber(current => ({ ...current, [entry.id]: namesInvoice(entry.note, invoice.number) }));
       clearLedgerMonthCache();
       if (matched) { setDrafts(current => without(current, invoice.number)); setErrors(current => without(current, invoice.number)); }
       toast({ title: matched ? "已標示為同一筆" : "已取消對應", description: matched
         ? `備註已有發票號碼${next === undefined ? "" : "，消費內容也已更新"}。其他欄位沒有更動。`
-        : `已移除備註裡的發票號碼${next === undefined ? "" : "，消費內容也已改回原本的樣子"}。` });
+        : `${ownNumber[entry.id] ? "備註維持原樣" : "已移除備註裡的發票號碼"}${next === undefined ? "" : "，消費內容也已改回原本的樣子"}。` });
     } catch (error) {
       toast({ variant: "destructive", title: "無法儲存核對結果", description: getErrorMessage(error, "請稍後再試") });
     } finally {
@@ -319,10 +323,10 @@ export default function InvoiceImportPage() {
                   </span>
                   <b>{invoice.currency === "TWD" || invoice.currency === "NTD" ? money(invoice.amount) : `${invoice.currency} ${invoice.amount.toLocaleString()}`}</b>
                 </label>
-                {imported && <button type="button" className="invoice-match" disabled={matching || saving} onClick={() => void match(invoice, imported, false)}>取消對應</button>}
+                {imported?.request_key === importKey(result.period, invoice.number) && <button type="button" className="invoice-match" disabled={matching || saving} onClick={() => void match(invoice, imported, false)}>取消對應</button>}
                 {matches.length > 0 && <>
                   <button type="button" className="invoice-match similar" aria-expanded={open} onClick={() => setOpened(current => ({ ...current, [invoice.number]: !open }))}>
-                    <span>可能已記過：{matches.slice(0, 2).map(entry =>
+                    <span>{namesInvoice(matches[0].note, invoice.number) ? "備註有這張發票的號碼" : "可能已記過"}{amountGap(invoice, matches[0]) && (paidWithPoints(invoice, matches[0]) ? "，差額是點數折抵" : "，但金額不同")}：{matches.slice(0, 2).map(entry =>
                       `${entry.entry_date.slice(5).replace("-", "/")} ${entry.merchant || entry.consumption_content || "未填店家"}`).join("、")}{matches.length > 2 ? ` 等 ${matches.length} 筆` : ""}</span>
                     {open ? "收合" : "核對"}<ChevronDown className="h-4 w-4" aria-hidden="true" />
                   </button>

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { fetchInvoices, mergeRows, readRpc } from "@/lib/invoices/client";
-import { addInvoiceNote, canImport, contentFor, evenSplit, findRecorded, gapLabel, importKey, merchantFor, removeInvoiceNote, type RecordedEntry } from "@/lib/invoices/draft";
+import { addInvoiceNote, amountGap, canImport, contentFor, evenSplit, findRecorded, gapLabel, importKey, merchantFor, namesInvoice, pointsUsed, removeInvoiceNote, type RecordedEntry } from "@/lib/invoices/draft";
 import { invoiceDate, parseInvoicePage } from "@/lib/invoices/parse";
 import { isDrawn, isPeriod, periodLabel, periodOf, periodRange, recentPeriods, taiwanToday } from "@/lib/invoices/period";
 
@@ -178,6 +178,38 @@ describe("ledger drafts", () => {
     expect(similar("中華電信股份有限公司", "電信費", "2026-12-27", phone)).toBe(0);
     expect(similar("測試影音股份有限公司", "月費", "2026-12-20", { merchant: "測試影音", bill_instance_id: "b" })).toBe(1);
     expect(similar("測試影音股份有限公司", "月費", "2026-12-20", { merchant: "測試影音" })).toBe(0);
+  });
+  it("trusts an invoice number in the note over date and amount", () => {
+    const find = (...entries: RecordedEntry[]) => findRecorded("11512", invoice, entries);
+    const same = entry({ note: "發票 AB12345678", entry_date: "2026-08-01" }), other = entry({ note: "ab-12345678", amount: 147 });
+    expect(find(entry({ id: "near" }), same)).toEqual({ imported: same, similar: [] });
+    expect(find(entry({ id: "near" }), other)).toEqual({ imported: null, similar: [other] });
+    expect(namesInvoice("AB 12345678", "AB12345678")).toBe(true);
+    expect(namesInvoice("AB12345679", "AB12345678")).toBe(false);
+    expect([amountGap(invoice, other), amountGap(invoice, same), amountGap(invoice, entry({ amount: 100 }))]).toEqual(["比發票多 $27", "", "比發票少 $20"]);
+  });
+  it("suggests a slightly different amount only at the same shop within a day", () => {
+    const similar = (extra: Partial<RecordedEntry>, ...more: RecordedEntry[]) =>
+      findRecorded("11512", { ...invoice, seller: "富邦媒體科技股份有限公司", amount: 684 }, [entry({ id: "x", merchant: "momo", amount: 711, ...extra }), ...more]).similar.map(item => item.id);
+    expect(similar({})).toEqual(["x"]);
+    expect(similar({ entry_date: "2026-12-22" })).toEqual([]);
+    expect(similar({ amount: 780 })).toEqual([]);
+    expect(similar({ merchant: "全聯" })).toEqual([]);
+    expect(similar({ merchant: null })).toEqual([]);
+    expect(similar({ note: "發票 ZZ99999999" })).toEqual([]);
+    expect(similar({}, entry({ id: "exact", amount: 684 }))).toEqual(["exact"]);
+  });
+  it("adds points back when the invoice lists them, whatever their sign", () => {
+    for (const amount of [27, -27]) {
+      const momo = { ...invoice, seller: "富邦媒體科技股份有限公司", amount: 684, items: [{ name: "濕紙巾", quantity: 1, amount: 711 }, { name: "紅利金/點數兌換", quantity: 1, amount }] };
+      const paid = entry({ merchant: "momo", amount: 711, entry_date: "2026-12-23" }), named = { ...paid, note: "發票 AB12345678" };
+      expect(pointsUsed(momo)).toBe(27);
+      expect(findRecorded("11512", momo, [paid]).similar).toEqual([paid]);
+      expect(findRecorded("11512", momo, [{ ...paid, merchant: "全聯" }]).similar).toEqual([]);
+      expect(findRecorded("11512", momo, [named])).toEqual({ imported: named, similar: [] });
+      expect(amountGap(momo, paid)).toBe("比發票多 $27，等於點數折抵");
+    }
+    expect(pointsUsed({ ...invoice, items: [{ name: "遊戲點數卡", quantity: 1, amount: 300 }, { name: "紅利金/點數兌換", quantity: 1, amount: null }] })).toBe(0);
   });
   it("lists the closest date first", () => {
     const entries = [entry({ id: "late", entry_date: "2026-12-22" }), entry({ id: "same" }), entry({ id: "early", entry_date: "2026-12-19" })];

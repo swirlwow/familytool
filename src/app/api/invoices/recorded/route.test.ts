@@ -66,6 +66,11 @@ describe("matching an invoice to an existing entry", () => {
     expect((await send({ matched: false })).status).toBe(200);
     expect(chain.update).toHaveBeenLastCalledWith({ request_key: null, note: "早餐" });
   });
+  it("leaves a number that was in the note before the match", async () => {
+    entry = { id: "e", type: "expense", note, request_key: key };
+    expect((await send({ matched: false, keep_note: true })).status).toBe(200);
+    expect(chain.update).toHaveBeenLastCalledWith({ request_key: null, note });
+  });
   it("rejects malformed input", async () => {
     for (const bad of [{ period: "11505" }, { number: "x" }, { entry_id: "" }, { matched: "yes" }]) expect((await send(bad)).status).toBe(400);
   });
