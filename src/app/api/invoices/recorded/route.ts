@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { apiError, apiInternalError } from "@/lib/api/http";
 import { assertWorkspaceAccess, WorkspaceAccessError } from "@/lib/api/workspaceAccess";
 import { importKey, wasMatched, type RecordedEntry } from "@/lib/invoices/draft";
+import { validConsumptionContent } from "@/lib/ledger/details";
 import { isPeriod, periodRange, shiftDate } from "@/lib/invoices/period";
 import { readAllPages } from "@/lib/read-all-pages";
 import { supabase } from "@/lib/supabaseClient";
@@ -34,7 +35,7 @@ export async function GET(request: Request) {
 
 /**
  * Marks an existing expense as the record of one invoice, or takes that mark away.
- * Only request_key changes: the amount, date, splits and offsets of the entry stay as they are.
+ * Only request_key and, when asked, consumption_content change. The amount, date, splits and offsets stay as they are.
  */
 export async function PATCH(request: Request) {
   try {
@@ -43,19 +44,23 @@ export async function PATCH(request: Request) {
     const { period, number, entry_id, matched } = body;
     if (typeof period !== "string" || !isPeriod(period) || typeof number !== "string" || !/^[A-Z]{2}\d{8}$/.test(number)
       || typeof entry_id !== "string" || !entry_id || typeof matched !== "boolean") return apiError("核對資料不正確，請重新讀取");
+    const replacing = body.content !== undefined;
+    if (replacing && (!validConsumptionContent(body.content) || !validConsumptionContent(body.seen_content))) return apiError("消費內容不正確，請重新讀取");
     const key = importKey(period, number);
 
-    const { data: entry, error } = await supabase.from("ledger_entries").select("id,type,note,request_key")
+    const { data: entry, error } = await supabase.from("ledger_entries").select("id,type,note,request_key,consumption_content")
       .eq("workspace_id", workspace).eq("id", entry_id).maybeSingle();
     if (error) return apiInternalError(error, { context: "Read matched entry" });
     if (!entry || entry.type !== "expense") return apiError("找不到這筆記帳，請重新讀取", { status: 404 });
-    if (matched && entry.request_key === key) return NextResponse.json({ success: true });
-    if (matched && entry.request_key?.startsWith("invoice:")) return apiError("這筆記帳已對應到另一張發票，請重新讀取", { status: 409 });
+    if (matched && entry.request_key !== key && entry.request_key?.startsWith("invoice:")) return apiError("這筆記帳已對應到另一張發票，請重新讀取", { status: 409 });
     if (!matched && entry.request_key !== key) return apiError("這筆記帳的對應已變更，請重新讀取", { status: 409 });
     if (!matched && !wasMatched(entry, number)) return apiError("這筆是由發票匯入的，請在記帳頁修改或刪除");
 
+    // The page showed what would be replaced, so never replace text that nobody has seen.
+    if (replacing && (entry.consumption_content ?? "") !== (body.seen_content ?? "")) return apiError("這筆記帳的內容剛被更動，請重新讀取", { status: 409 });
+    const changes = { request_key: matched ? key : null, ...(replacing ? { consumption_content: body.content?.trim() || null } : {}) };
     // Compare with the key just read, so two devices cannot match one entry to two invoices.
-    const update = supabase.from("ledger_entries").update({ request_key: matched ? key : null }).eq("workspace_id", workspace).eq("id", entry_id);
+    const update = supabase.from("ledger_entries").update(changes).eq("workspace_id", workspace).eq("id", entry_id);
     const { data, error: failure } = await (entry.request_key === null ? update.is("request_key", null) : update.eq("request_key", entry.request_key)).select("id");
     if (failure?.code === "23505") return apiError("這張發票已有對應的記帳，請重新讀取", { status: 409 });
     if (failure) return apiInternalError(failure, { context: "Match recorded invoice" });

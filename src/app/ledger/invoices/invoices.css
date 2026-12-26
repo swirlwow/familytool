@@ -55,6 +55,8 @@
 .invoice-cards dl { flex:1; display:grid; grid-template-columns:auto minmax(0,1fr); align-content:start; gap:4px 12px; font-size:14px; color:#172554; }
 .invoice-cards dt { color:#576180; }
 .invoice-cards dd { margin:0; overflow-wrap:anywhere; }
+.invoice-cards del { display:block; color:#8a93a8; }
+.invoice-cards ins { display:block; padding:2px 6px; border-radius:5px; background:#dff5ea; color:#12613f; text-decoration:none; }
 .invoice-compare button { min-height:44px; padding:0 14px; border:1px solid #cdbdf0; border-radius:8px; background:#fff; color:#7047c6; font-size:14px; font-weight:700; }
 .invoice-compare > button { justify-self:start; }
 .family-content .invoice-compare button.same { background:#7047c6; border-color:#7047c6; color:#fff; }

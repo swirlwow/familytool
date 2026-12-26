@@ -58,6 +58,8 @@ export default function InvoiceImportPage() {
   const [onlyMatches, setOnlyMatches] = useState(false);
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const [different, setDifferent] = useState<Record<string, boolean>>({});
+  /** What a match replaced, so that undoing it on this page can put the text back. */
+  const [replaced, setReplaced] = useState<Record<string, { before: string | null; after: string }>>({});
   const [matching, setMatching] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -131,21 +133,29 @@ export default function InvoiceImportPage() {
     });
   }
 
-  async function match(invoice: Invoice, entry: RecordedEntry, matched: boolean) {
+  async function match(invoice: Invoice, entry: RecordedEntry, matched: boolean, content?: string) {
     if (!result || matching) return;
+    const undo = !matched && replaced[entry.id]?.after === entry.consumption_content ? replaced[entry.id] : null;
+    const next = matched ? content : undo ? undo.before : undefined;
     setMatching(true);
     try {
       const response = await fetch("/api/invoices/recorded", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ workspace_id: WORKSPACE_ID, period: result.period, number: invoice.number, entry_id: entry.id, matched }),
+        body: JSON.stringify({ workspace_id: WORKSPACE_ID, period: result.period, number: invoice.number, entry_id: entry.id, matched,
+          ...(next === undefined ? {} : { content: next, seen_content: entry.consumption_content }) }),
       });
       const json = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(getErrorMessage(json, "核對結果沒有儲存，請重試"));
       setRecorded(current => current.map(item => item.id === entry.id
-        ? { ...item, request_key: matched ? importKey(result.period, invoice.number) : null } : item));
+        ? { ...item, request_key: matched ? importKey(result.period, invoice.number) : null,
+          consumption_content: next === undefined ? item.consumption_content : next } : item));
+      setReplaced(current => (matched && content !== undefined ? { ...current, [entry.id]: { before: entry.consumption_content, after: content } } : without(current, entry.id)));
+      if (next !== undefined) clearLedgerMonthCache();
       if (matched) { setDrafts(current => without(current, invoice.number)); setErrors(current => without(current, invoice.number)); }
-      toast({ title: matched ? "已標示為同一筆" : "已取消對應", description: "原本的帳目內容沒有更動。" });
+      toast({ title: matched ? "已標示為同一筆" : "已取消對應", description: next !== undefined
+        ? matched ? "已用發票更新消費內容，其他欄位沒有更動。" : "消費內容已改回原本的樣子。"
+        : "原本的帳目沒有更動。" });
     } catch (error) {
       toast({ variant: "destructive", title: "無法儲存核對結果", description: getErrorMessage(error, "請稍後再試") });
     } finally {
@@ -317,7 +327,7 @@ export default function InvoiceImportPage() {
                     {open ? "收合" : "核對"}<ChevronDown className="h-4 w-4" aria-hidden="true" />
                   </button>
                   {open && <MatchPanel invoice={invoice} entries={matches} categoryName={categoryName} payerName={payerName} busy={matching || saving}
-                    onSame={entry => void match(invoice, entry, true)}
+                    onSame={(entry, content) => void match(invoice, entry, true, content)}
                     onDifferent={() => { setDifferent(current => ({ ...current, [invoice.number]: true })); if (!draft) toggle(invoice, true); }} />}
                   {draft && <p className="invoice-duplicate">匯入會另外新增一筆，不會更新原本的帳目。</p>}
                 </>}

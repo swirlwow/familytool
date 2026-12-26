@@ -43,6 +43,21 @@ describe("matching an invoice to an existing entry", () => {
     entry = null;
     expect((await send()).status).toBe(404);
   });
+  it("updates the content only when asked and only over the text that was shown", async () => {
+    entry!.consumption_content = null;
+    expect((await send({ content: " 芋頭鮮奶 ", seen_content: null })).status).toBe(200);
+    expect(chain.update).toHaveBeenLastCalledWith({ request_key: key, consumption_content: "芋頭鮮奶" });
+    chain.update.mockClear();
+    entry!.consumption_content = "剛改過";
+    expect((await send({ content: "芋頭鮮奶", seen_content: null })).status).toBe(409);
+    expect((await send({ content: "x".repeat(1001), seen_content: "剛改過" })).status).toBe(400);
+    expect(chain.update).not.toHaveBeenCalled();
+  });
+  it("puts the earlier text back when a match is undone", async () => {
+    entry = { id: "e", type: "expense", note: null, request_key: key, consumption_content: "芋頭鮮奶" };
+    expect((await send({ matched: false, content: null, seen_content: "芋頭鮮奶" })).status).toBe(200);
+    expect(chain.update).toHaveBeenCalledWith({ request_key: null, consumption_content: null });
+  });
   it("undoes a match but never releases an entry the import created", async () => {
     entry = { id: "e", type: "expense", note: "早餐", request_key: key };
     expect((await send({ matched: false })).status).toBe(200);

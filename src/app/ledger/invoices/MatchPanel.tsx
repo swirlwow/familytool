@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { contentFor, gapLabel, type RecordedEntry } from "@/lib/invoices/draft";
 import type { Invoice } from "@/lib/invoices/parse";
 
@@ -12,9 +13,15 @@ export function MatchPanel({ invoice, entries, categoryName, payerName, busy, on
   categoryName: (id: string | null) => string;
   payerName: (id: string | null) => string;
   busy: boolean;
-  onSame: (entry: RecordedEntry) => void;
+  /** content is set only when the entry should take over the invoice's items. */
+  onSame: (entry: RecordedEntry, content?: string) => void;
   onDifferent: () => void;
 }) {
+  const content = contentFor(invoice);
+  const [choices, setChoices] = useState<Record<string, boolean>>({});
+  // An empty field is filled by default. Text that is already there stays unless it is chosen.
+  const updates = (entry: RecordedEntry) => !!content && content !== entry.consumption_content && (choices[entry.id] ?? !entry.consumption_content);
+
   return <div className="invoice-compare" role="group" aria-label={`核對 ${invoice.seller || invoice.number}`}>
     <div className="invoice-cards">
       <section>
@@ -23,7 +30,7 @@ export function MatchPanel({ invoice, entries, categoryName, payerName, busy, on
           <dt>日期</dt><dd>{invoice.date}</dd>
           <dt>金額</dt><dd>{money(invoice.amount)}</dd>
           <dt>店家</dt><dd>{invoice.seller || "未提供"}</dd>
-          <dt>內容</dt><dd>{contentFor(invoice) || "未提供"}</dd>
+          <dt>內容</dt><dd>{content || "未提供"}</dd>
         </dl>
       </section>
       {entries.map((entry, index) => <section key={entry.id} className="recorded">
@@ -32,12 +39,19 @@ export function MatchPanel({ invoice, entries, categoryName, payerName, busy, on
           <dt>日期</dt><dd>{entry.entry_date}（{gapLabel(invoice.date, entry.entry_date)}）</dd>
           <dt>金額</dt><dd>{money(entry.amount)}</dd>
           <dt>店家</dt><dd>{entry.merchant || "未填"}</dd>
-          <dt>內容</dt><dd>{[entry.consumption_content, entry.note].filter(Boolean).join("／") || "未填"}</dd>
+          <dt>內容</dt><dd>{updates(entry) ? <>{entry.consumption_content && <del>{entry.consumption_content}</del>}<ins>{content}</ins></> : entry.consumption_content || "未填"}</dd>
+          {entry.note && <><dt>備註</dt><dd>{entry.note}</dd></>}
           <dt>分類</dt><dd>{categoryName(entry.category_id) || "未分類"}</dd>
           <dt>付款</dt><dd>{[entry.pay_method, payerName(entry.payer_id)].filter(Boolean).join("・") || "未填"}</dd>
           {!!entry.ledger_splits?.length && <><dt>拆帳</dt><dd>{entry.ledger_splits.map(split => `${payerName(split.payer_id)} ${money(split.amount)}`).join("、")}</dd></>}
         </dl>
-        <button type="button" className="same" disabled={busy} onClick={() => onSame(entry)}>是同一筆，不匯入</button>
+        {!!content && content !== entry.consumption_content && <label className="invoice-check">
+          <input type="checkbox" checked={updates(entry)} disabled={busy} onChange={event => setChoices(current => ({ ...current, [entry.id]: event.target.checked }))} />
+          {entry.consumption_content ? "改用發票的內容" : "帶入發票的內容"}
+        </label>}
+        <button type="button" className="same" disabled={busy} onClick={() => onSame(entry, updates(entry) ? content : undefined)}>
+          {updates(entry) ? "是同一筆，更新內容" : "是同一筆，不匯入"}
+        </button>
       </section>)}
     </div>
     <button type="button" disabled={busy} onClick={onDifferent}>{entries.length > 1 ? "都不是，勾選匯入" : "不是同一筆，勾選匯入"}</button>
