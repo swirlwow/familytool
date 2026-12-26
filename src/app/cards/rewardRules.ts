@@ -4,7 +4,7 @@ export const cards={
  mo:["富邦 momo","現金","Fubon+","https://www.fubon.com/banking/personal/credit_card/all_card/momo/momo.htm"],
  da:["永豐 DAWHO 大戶","現金","DAWHO","https://bank.sinopac.com/sinopacBT/webevents/dawho/about/card/"],
  co:["富邦 Costco 聯名卡","好多金","Fubon+","https://www.fubon.com/banking/Personal/credit_card/all_card/Costco/costco.htm"],
- cu:["國泰世華 CUBE","小樹點","CUBE App","https://www.cathaybk.com.tw/cathaybk/promo/event/credit-card/product/CUBE_rights/index.html?to=pc"]
+ cu:["國泰世華 CUBE","小樹點","CUBE App","https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list"]
 };
 export type Card=keyof typeof cards;
 export const own:Record<"me"|"husband",Card[]>={me:["ts","es","mo","da"],husband:["ts","co","cu"]};
@@ -116,10 +116,30 @@ export function compare(shop:Shop,who:keyof typeof own,amt:number,opt:Options,da
      set(base+extra,"帳戶等級 · 免切換",direct,"國內 1%、國外 2%。完成任務後大戶加 2.5%（每期 400 元）、Plus 加 4%（每期 1,000 元）。分期不適用。");
      if(extra)limit=Math.max(0,(extra===4?1000:400)-opt.bonus);
    }
-   if(id==="cu"&&general){
-     const fixed=opt.cube==="fixed";
-     const scheme=is("蝦皮","momo","PChome","博客來","淘寶")?"玩數位":is("海外實體","Booking.com","Agoda","Airbnb")?"趣旅行":is("一般餐廳","漢神巨蛋","夢時代","新光三越")?"樂饗購":"";
-     set(fixed?(n==="海外實體"?2.5:1.2):scheme?Number(opt.cube):0.3,fixed?"固定回饋":scheme||"一般消費",direct,"指定通路須在 CUBE App 確認方案及等級，排除第三方代收。固定回饋期間切換受限，僅已啟用者選用。");
+   if(id==="cu"){
+     const fixed=opt.cube==="fixed",next=day>="2027-01-01";
+     const wallet="實體卡或 Apple Pay、Google Pay 等";
+     // Channels dropped from 2027 stop being recommended after the old period ends.
+     const until2026=(...ns:string[])=>!next&&is(...ns);
+     const tiered=until2026("淘寶")||is("蝦皮","momo","PChome","酷澎","ChatGPT","Claude","Canva","Notion","Perplexity","Gemini","Netflix","Disney+","YouTube")?"玩數位"
+       :until2026("Booking.com","Airbnb")||is("海外實體","Agoda","Klook","KKday","高鐵","Uber 叫車","台灣大車隊","指定航空公司")?"趣旅行"
+       :is("一般餐廳","必勝客","肯德基","麥當勞","Uber Eats","foodpanda","漢神巨蛋","夢時代","新光三越","屈臣氏","康是美")?"樂饗購":"";
+     const flat=is("全聯","大全聯","全支付")?"全支付"
+       :is("全家","中油直營")||until2026("IKEA")?"集精選"
+       :is("7-ELEVEN","萊爾富")?"台塑家":"";
+     if(until2026("淘寶","Booking.com","Airbnb","IKEA")&&!fixed)end="2026-12-31";
+     if(fixed){
+       if(general)set(n==="海外實體"?2.5:1.2,"固定回饋",direct,"固定回饋期間不得切換其他方案，僅已啟用者選用。超商、全聯等排除項目不回饋。");
+     }else if(tiered){
+       const extra=n==="YouTube"?"限 YouTube Premium。":n==="Uber 叫車"||n==="台灣大車隊"?"限短程叫車，不含機場接送與長租。":n==="指定航空公司"?"限指定航空臨櫃、官網或 App 購票。":t==="meal"?"不含餐券。":t==="mall"?"不含店中櫃。":n==="PChome"?"不含儲值與電子票券。":"";
+       set(Number(opt.cube),tiered,online?"官網或 App 綁 CUBE 卡":wallet,extra+"須先在 CUBE App 切換方案並確認等級，排除第三方支付代收。");
+     }else if(flat==="全支付"){
+       set(2,flat,n==="全聯"?"全支付或 PXPay 綁 CUBE 卡":"全支付綁 CUBE 卡","須先在 CUBE App 切換到全支付方案。排除菸酒、禮券、儲值、繳費及繳稅"+(n==="全支付"?"，限國內合作通路。":"。"));
+     }else if(flat){
+       set(2,flat,wallet,"須先在 CUBE App 切換到"+flat+"方案，限實體門市"+(kind("cv","othercv")?"，排除菸品、代收代售、禮券及第三方支付。":"。"));
+     }else if(general)set(0.3,"一般消費",direct,"此通路不在 CUBE 指定方案內。");
+     else if(t==="othercv"){excluded=true;note="此超商不在 CUBE 指定方案內。"}
+     if(!fixed&&(tiered||flat)&&day>="2027-03-01")note+="2027/3/1 起，每月適用方案回饋的刷卡金額上限改為信用額度加 20 萬元。";
    }
    const valid=day>=verified&&day<=end;
    let value=floor(amt*base/100)+Math.min(limit,floor(amt*(rate-base)/100));

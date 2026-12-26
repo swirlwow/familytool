@@ -1,0 +1,1411 @@
+{
+ "at": "2026-12-26T12:50:30.066Z",
+ "offers": {
+  "ts": {
+   "versions": {
+    "taishin-richart@2026-2027": {
+     "from": "2026-07-01",
+     "to": "2027-12-31",
+     "verified": "2026-10-31",
+     "rules": {
+      "base": {
+       "label": "一般消費",
+       "rate": "0.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "base-ovs": {
+       "label": "一般消費（海外）",
+       "rate": "0.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "chill-10": {
+       "label": "Chill刷 指定火鍋燒肉、手搖飲咖啡",
+       "rate": "Level 1 1.3%、Level 2 10%",
+       "cap": "無上限",
+       "from": "2026-07-08",
+       "to": "2026-12-31",
+       "places": [
+        "50lan",
+        "arabica",
+        "cafein",
+        "chalu-yakiniku",
+        "chan-chi",
+        "compose-coffee",
+        "dezheng",
+        "dingtea",
+        "guiji",
+        "haidilao",
+        "ugtea",
+        "umai-yakiniku",
+        "wootea"
+       ],
+       "excludes": [],
+       "terms": "官網 Chill刷 名單（快樂上市 瘋聚會、日常續命）；Level 1 依身分說明最高 1.3%。"
+      },
+      "chill-5": {
+       "label": "Chill刷 串流、追星、健身、運動品牌",
+       "rate": "Level 1 1.3%、Level 2 5%",
+       "cap": "無上限",
+       "from": "2026-07-08",
+       "to": "2026-12-31",
+       "places": [
+        "adidas",
+        "ani-gamer",
+        "animate",
+        "anytime-fitness",
+        "disney-plus",
+        "elta",
+        "fitness-factory",
+        "kobo",
+        "lululemon",
+        "netflix",
+        "new-balance",
+        "nike",
+        "puma",
+        "readmoo",
+        "world-gym"
+       ],
+       "excludes": [],
+       "terms": ""
+      },
+      "chill-33": {
+       "label": "Chill刷 數位外掛",
+       "rate": "Level 1 1.3%、Level 2 3.3%",
+       "cap": "無上限",
+       "from": "2026-07-08",
+       "to": "2026-12-31",
+       "places": [
+        "apple-store",
+        "coupang",
+        "dji",
+        "shopee",
+        "taobao",
+        "uber-eats"
+       ],
+       "excludes": [],
+       "terms": ""
+      },
+      "pay-taishin": {
+       "label": "Pay著刷 台新Pay（國內，含 TWQR）",
+       "rate": "Level 1 1.3%、Level 2 3.8%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "限國內，要在收台新Pay（含 TWQR 台灣Pay 場域）的店用台新Pay 付款，帳單摘要要有「ＴＳ＊」或「T-」。7-11、全家只有用台新Pay（且切 Pay著刷或天天刷）才有回饋，超商單筆最多 3,000 元，代收代售、禮物卡、儲值不算。"
+      },
+      "pay-taishin-plus": {
+       "label": "Pay著刷 台新Pay+（日韓合作通路）",
+       "rate": "Level 1 1.3%、Level 2 3.8%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "台新Pay+ 只能在日本、韓國的合作通路用（例如日本 LAWSON、BicCamera，韓國 GS25、DAISO），帳單摘要要有「台新電子支付」；官網寫日韓交易另免 1.5% 國外交易服務費。"
+      },
+      "pay-linepay": {
+       "label": "Pay著刷 LINE Pay／全盈+Pay",
+       "rate": "Level 1 1.3%、Level 2 2.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "限台灣、新臺幣交易。"
+      },
+      "daily-cvs": {
+       "label": "天天刷 7-11、全家（限台新Pay）",
+       "rate": "Level 1 1.3%、Level 2 3.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [
+        "familymart",
+        "seven-eleven"
+       ],
+       "excludes": [],
+       "terms": ""
+      },
+      "daily": {
+       "label": "天天刷 量販、交通、加油充電、藥妝",
+       "rate": "Level 1 1.3%、Level 2 3.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [
+        "bolt",
+        "carrefour",
+        "chemaji",
+        "cosmed",
+        "cpc",
+        "dashu",
+        "donki",
+        "evalue",
+        "evoasis",
+        "lejiakang",
+        "line-go",
+        "lopia",
+        "medfirst",
+        "npc",
+        "npc-ev",
+        "poya",
+        "rt-mart",
+        "taiwan-taxi",
+        "thsr",
+        "tintin",
+        "tra",
+        "uber",
+        "watsons",
+        "yo-chuan",
+        "yoxi"
+       ],
+       "excludes": [],
+       "terms": "臺鐵、高鐵限官方購票通路。充電只限官網列的全國特急電、EVOASIS、華城電能 EVALUE（另有 USPACE 停車費）；Uber、Bolt 限臺灣新臺幣交易。藥品、嬰兒奶粉不算。"
+      },
+      "big": {
+       "label": "大筆刷 指定百貨、Outlet、居家、服飾",
+       "rate": "Level 1 1.3%、Level 2 3.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [
+        "bigcity",
+        "breeze",
+        "chungyo",
+        "dream-mall",
+        "eslite",
+        "fe21",
+        "gu",
+        "hanshin",
+        "hanshin-arena",
+        "hola",
+        "holytone",
+        "ikea",
+        "kssogo",
+        "lalaport",
+        "lululemon",
+        "marie-home",
+        "nanfang",
+        "net",
+        "nitori",
+        "qsquare",
+        "shin-kong-mitsukoshi",
+        "sogo",
+        "syntrend",
+        "taipei-101-mall",
+        "uni-jr",
+        "uniqlo",
+        "zara"
+       ],
+       "excludes": [
+        "lihpao-outlet"
+       ],
+       "terms": "百貨內的店中店不算，依官網認定；誠品只算誠品生活，誠品書店不算；用百貨自家支付（101 Pay、微風錢包等）不算，skm pay 例外。"
+      },
+      "dining": {
+       "label": "好饗刷 餐廳、外送、售票、KTV",
+       "rate": "Level 1 1.3%、Level 2 3.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [
+        "cloud-hotel",
+        "foodpanda",
+        "funnow",
+        "hotel-royal",
+        "howard",
+        "kham",
+        "kktix",
+        "lakeshore",
+        "marriott",
+        "opentix",
+        "regent",
+        "ticket-com",
+        "tixcraft",
+        "uber-eats",
+        "wowprime"
+       ],
+       "excludes": [
+        "shopee-food"
+       ],
+       "terms": "限臺灣新臺幣交易。全臺餐飲不含餐券；外送只限 Uber Eats、foodpanda；售票只限拓元、KKTIX、年代、寬宏、OPENTIX、FunNow（電影院不在名單）；指定飯店清單見官網。小額支付特店（速食、連鎖飲料等）仍不回饋。"
+      },
+      "digital": {
+       "label": "數趣刷 網購、遊戲影音、AI 服務",
+       "rate": "Level 1 1.3%、Level 2 3.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [
+        "amazon",
+        "beanfun",
+        "books-com",
+        "canva",
+        "chatgpt",
+        "claude",
+        "coupang",
+        "disney-plus",
+        "etmall",
+        "farfetch",
+        "hahow",
+        "iherb",
+        "momo",
+        "mycard",
+        "netflix",
+        "nintendo-eshop",
+        "notion",
+        "olive-young",
+        "payeasy",
+        "pchome",
+        "perplexity",
+        "playstation-store",
+        "shein",
+        "shopee",
+        "steam",
+        "taobao"
+       ],
+       "excludes": [],
+       "terms": "網購要用輸入卡號或支援的行動支付；LINE Pay 不適用此方案。"
+      },
+      "travel": {
+       "label": "玩旅刷 海外、航空、訂房、旅行社",
+       "rate": "Level 1 1.3%、Level 2 3.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [
+        "ana",
+        "koreanair"
+       ],
+       "terms": "海外含實體與線上、含歐洲國家交易。"
+      },
+      "holiday": {
+       "label": "假日刷 國定例假日不限通路",
+       "rate": "Level 1 1.3%、Level 2 2%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "國定例假日依行政院人事行政總處公告（不含天災假）；含線上投保與手動刷卡繳保費。"
+      },
+      "insurance": {
+       "label": "保費（免切換）",
+       "rate": "1.3%",
+       "cap": "無上限",
+       "from": "2026-07-01",
+       "to": "2027-12-31",
+       "places": [],
+       "excludes": [
+        "mli"
+       ],
+       "terms": "保費一次付清最高 1.3%，不限方案；不含國外保險、躉繳、投資型保費（不回饋項目另列三商美邦、彈性繳保費）。"
+      }
+     },
+     "exclusions": {
+      "x-media": "YouTube、Spotify、TikTok、Apple 媒體服務、Google 產品服務",
+      "x-eu-physical": "部分歐洲國家實體商店（Richart 卡為例外，仍有回饋）",
+      "x-pxmart": "全聯、大全聯",
+      "x-convenience": "便利商店（7-11、全家、萊爾富、OK；7-11／全家用台新Pay 且切 Pay著刷或天天刷例外）",
+      "x-cvs-hilife-ok": "萊爾富、OK 各種付款方式都不回饋（台新Pay 例外只限 7-11、全家）",
+      "x-stored-value": "儲值卡自動加值",
+      "x-stored-value-cat": "儲值卡（悠遊卡、icash、一卡通）加值、Samsung Pay 悠遊卡加值",
+      "x-utilities": "水電瓦斯、電信費、eTag 儲值、學費等代扣繳（電信門市買手機等一般消費不在此限）",
+      "x-parking": "路邊停車費",
+      "x-micropay": "聯合信用卡中心小額支付特店（停車場、麥當勞等連鎖速食）與路邊停車費，用任何支付方式都不回饋",
+      "x-tax": "稅費、規費、罰鍰",
+      "x-platforms": "各繳費平台（e-Bill、i繳費、醫指付、台新繳費中心等）",
+      "x-installment": "分期交易",
+      "x-gambling": "博奕類交易、境外投資平台"
+     }
+    }
+   }
+  },
+  "es": {
+   "versions": {
+    "esun-ubear@2026q4": {
+     "from": "2026-09-01",
+     "to": "2027-02-28",
+     "verified": "2026-10-31",
+     "rules": {
+      "base": {
+       "label": "國內一般消費 1%（電子帳單＋自動扣繳）",
+       "rate": "1%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "base-ovs": {
+       "label": "國外一般消費 1%（電子帳單＋自動扣繳）",
+       "rate": "1%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "online": {
+       "label": "網路消費（含行動支付）加碼 2%",
+       "rate": "2%",
+       "cap": "每期 150",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "加碼須綁定帳單 e 化；每期加碼上限 150 元（與行動支付加碼共用）。外送平台以 App 綁卡付款算網路消費。超商、保費、小額支付平台不算。"
+      },
+      "online-wallet": {
+       "label": "行動支付（LINE Pay、街口支付）算網路消費 加碼 2%",
+       "rate": "2%",
+       "cap": "每期 150",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [
+        "chatgpt",
+        "familymart",
+        "gemini",
+        "netflix",
+        "nintendo-eshop",
+        "playstation-store",
+        "seven-eleven",
+        "steam"
+       ],
+       "terms": "官網把 LINE Pay、街口支付列為網路消費；LINE Pay 在 7-ELEVEN、全家與繳保費不算，超商、保費一律不算。和網路消費加碼共用每期 150 元上限，須綁定帳單 e 化。"
+      },
+      "online-pxpay": {
+       "label": "全支付算網路消費 加碼 2%",
+       "rate": "2%",
+       "cap": "每期 150",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [
+        "chatgpt",
+        "gemini",
+        "netflix",
+        "nintendo-eshop",
+        "playstation-store",
+        "px-mart-large",
+        "pxmart",
+        "steam"
+       ],
+       "terms": "全支付的繳費交易與全聯、大全聯不算（官網原文「全支付繳費交易以及於全聯福利中心與大全聯之交易屬於非一般消費」）；超商、保費也不算。和網路消費加碼共用每期 150 元上限。"
+      },
+      "icp-711": {
+       "label": "綁 icash Pay 於 7-ELEVEN 實體門市 登錄加碼 6% OPENPOINT",
+       "rate": "6%",
+       "cap": "每月 200",
+       "from": "2026-09-01",
+       "to": "2026-12-31",
+       "places": [
+        "seven-eleven"
+       ],
+       "excludes": [],
+       "terms": "限本國人、正卡人登錄，icash Pay 綁本人的玉山 icash 聯名卡或 U Bear 卡；每歸戶每月上限 200 點（icash 聯名卡與 U Bear 共用）。加值、儲值、菸品、繳稅費、代收代售、機台、百貨商場內無法判斷為 7-ELEVEN 的交易不算。"
+      },
+      "subscription": {
+       "label": "指定數位訂閱平台 10%",
+       "rate": "10%",
+       "cap": "每期 100",
+       "from": "2026-09-01",
+       "to": "2027-02-28",
+       "places": [
+        "chatgpt",
+        "gemini",
+        "netflix",
+        "nintendo-eshop",
+        "playstation-store",
+        "steam"
+       ],
+       "excludes": [],
+       "terms": "帳單名稱要有平台名稱；不另算一般與網路消費回饋，每期上限 100 元，達上限後不再回饋。"
+      }
+     },
+     "exclusions": {
+      "x-cvs": "便利商店",
+      "x-px": "全聯、大全聯",
+      "x-tax": "稅款、學費、醫療、政府規費",
+      "x-util": "水電瓦斯、電信費代扣繳（電信門市買手機等一般消費不在此限）",
+      "x-stored": "儲值、加值",
+      "x-micro": "聯合信用卡處理中心小額支付特約商店",
+      "x-note": "特店分期、投資平台、eTag 等其他公告項目（本站未逐項建立）",
+      "x-street-parking": "各縣市路邊停車費代扣繳"
+     }
+    }
+   }
+  },
+  "mo": {
+   "versions": {
+    "fubon-momo@2026": {
+     "from": "2026-04-01",
+     "to": "2026-12-31",
+     "verified": "2026-10-31",
+     "rules": {
+      "base": {
+       "label": "店外一般消費",
+       "rate": "1%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "base-ovs": {
+       "label": "海外一般消費",
+       "rate": "1%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "insurance": {
+       "label": "保費（或改選分期 0 利率）",
+       "rate": "0.5%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "momo-a": {
+       "label": "momo 通路 3% mo幣",
+       "rate": "3%",
+       "cap": "每期 1,000",
+       "from": "",
+       "to": "2026-09-30",
+       "places": [
+        "momo"
+       ],
+       "excludes": [],
+       "terms": "分期不回饋；帳單上限 1,000 mo幣。"
+      },
+      "momo-b": {
+       "label": "momo 通路 3% mo幣（上限調高）",
+       "rate": "3%",
+       "cap": "每期 2,000",
+       "from": "2026-10-01",
+       "to": "",
+       "places": [
+        "momo"
+       ],
+       "excludes": [],
+       "terms": "分期不回饋；2026/10–2027/1 結帳的帳單上限 2,000 mo幣（以入帳日判斷落在哪期帳單）。"
+      }
+     },
+     "exclusions": {
+      "x-eea-physical": "歐洲經濟區（含英國、冰島、挪威等）實體商店",
+      "x-insurance": "保費（另有保費專屬回饋）",
+      "x-autoload": "自動加值儲值金",
+      "x-convenience": "便利商店（含綁該超商的行動支付）",
+      "x-pxmart": "全聯實業旗下通路（含線上與各種支付）",
+      "x-micropay": "聯合信用卡中心小額支付特店",
+      "x-tax": "各類稅款、規費",
+      "x-utilities": "水電瓦斯、電信費、路邊停車費（電信門市買手機等一般消費不在此限）",
+      "x-medical": "醫療院所費用",
+      "x-tuition": "學雜費",
+      "x-platforms": "YouTube、Spotify、TikTok、Apple 媒體服務、Google 產品與服務",
+      "x-costco": "台灣 Costco",
+      "x-momo-installment": "momo 通路分期付款",
+      "x-misc-browser": "基金申購與代扣、eToro 等境外投資、博弈、公路監理資費、醫指付與各繳費稅平台、預借現金"
+     }
+    }
+   }
+  },
+  "da": {
+   "versions": {
+    "sinopac-dawho@2026H2": {
+     "from": "2026-07-01",
+     "to": "2026-12-31",
+     "verified": "2026-10-31",
+     "rules": {
+      "base-dom": {
+       "label": "國內一般消費",
+       "rate": "1%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "base-ovs": {
+       "label": "國外一般消費（外幣）",
+       "rate": "2%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "task-dahu-dom": {
+       "label": "大戶 指定任務加碼（國內）",
+       "rate": "2.5%",
+       "cap": "每期 400",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "不含保費代繳"
+      },
+      "task-dahu-ovs": {
+       "label": "大戶 指定任務加碼（國外）",
+       "rate": "2.5%",
+       "cap": "每期 400",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "task-plus-dom": {
+       "label": "大戶Plus 指定任務加碼（國內）",
+       "rate": "4%",
+       "cap": "每期 1,000",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "不含保費代繳"
+      },
+      "task-plus-ovs": {
+       "label": "大戶Plus 指定任務加碼（國外）",
+       "rate": "4%",
+       "cap": "每期 1,000",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "easycard-dahu": {
+       "label": "大戶 悠遊卡自動加值",
+       "rate": "3%",
+       "cap": "每期 100",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "依前月帳單的悠遊卡自動加值金額計算；不另給基本回饋。用悠遊卡付款的店家（超商、捷運等）就是靠這條拿回饋。"
+      },
+      "easycard-plus": {
+       "label": "大戶Plus 悠遊卡自動加值",
+       "rate": "5%",
+       "cap": "每期 500",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "依前月帳單的悠遊卡自動加值金額計算；不另給基本回饋。"
+      }
+     },
+     "exclusions": {
+      "x-tax": "稅款、規費、罰款",
+      "x-utilities": "公共事業費用（水電瓦斯等）",
+      "x-telecom-bill": "電信費（中華電信費屬公用事業費代繳；透過繳費平台繳的電信也不算一般消費，電信門市買手機等一般消費不在此限）",
+      "x-tuition": "學費",
+      "x-medical": "醫療費",
+      "x-parking": "停車場、eTag 儲值與智慧停車",
+      "x-micropay": "聯合信用卡中心小額支付特店（停車場、連鎖速食、手搖飲等）",
+      "x-pxmart": "全聯、大全聯（含 PX Pay、全支付）",
+      "x-convenience": "連鎖便利商店（實體與線上）",
+      "x-stored-value": "信用卡自動儲值金",
+      "x-insurance-some": "富邦人壽、三商美邦人壽及特定專案保費",
+      "x-payment-platforms": "透過繳費平台（i繳費、e-Bill、醫指付等）繳的費用",
+      "x-installment": "分期交易",
+      "x-offshore-invest": "境外投資與匯款平台（Binance、eToro、Wise、Revolut 等）",
+      "x-stored": "信用卡自動儲值金"
+     }
+    },
+    "sinopac-dawho@2027h1": {
+     "from": "2027-01-01",
+     "to": "2027-06-30",
+     "verified": "2026-12-23",
+     "rules": {
+      "base-dom": {
+       "label": "國內一般消費",
+       "rate": "1%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "base-ovs": {
+       "label": "國外一般消費（外幣）",
+       "rate": "2%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "task-dahu-dom": {
+       "label": "大戶 指定任務加碼（國內）",
+       "rate": "2.5%",
+       "cap": "每期 400",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "不含保費代繳"
+      },
+      "task-dahu-ovs": {
+       "label": "大戶 指定任務加碼（國外）",
+       "rate": "2.5%",
+       "cap": "每期 400",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "task-plus-dom": {
+       "label": "大戶Plus 指定任務加碼（國內）",
+       "rate": "4%",
+       "cap": "每期 1,000",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "不含保費代繳"
+      },
+      "task-plus-ovs": {
+       "label": "大戶Plus 指定任務加碼（國外）",
+       "rate": "4%",
+       "cap": "每期 1,000",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "easycard-dahu": {
+       "label": "大戶 悠遊卡自動加值",
+       "rate": "3%",
+       "cap": "每期 100",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "依前月帳單的悠遊卡自動加值金額計算；不另給基本回饋。用悠遊卡付款的店家（超商、捷運等）就是靠這條拿回饋。"
+      },
+      "easycard-plus": {
+       "label": "大戶Plus 悠遊卡自動加值",
+       "rate": "5%",
+       "cap": "每期 500",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "依前月帳單的悠遊卡自動加值金額計算；不另給基本回饋。"
+      }
+     },
+     "exclusions": {
+      "x-ins-designated": "富邦人壽、玉山人壽（原三商美邦人壽）保費",
+      "x-tax": "稅款、規費、罰款",
+      "x-utilities": "公共事業費用（水電瓦斯等）",
+      "x-telecom-bill": "電信費（中華電信費屬公用事業費代繳；透過繳費平台繳的電信也不算一般消費，電信門市買手機等一般消費不在此限）",
+      "x-tuition": "學費",
+      "x-medical": "醫療費",
+      "x-parking": "停車場、eTag 儲值與智慧停車",
+      "x-micropay": "聯合信用卡中心小額支付特店（停車場、連鎖速食、手搖飲等）",
+      "x-pxmart": "全聯、大全聯（含 PX Pay、全支付）",
+      "x-convenience": "連鎖便利商店（實體與線上）",
+      "x-stored-value": "信用卡自動儲值金",
+      "x-insurance-some": "富邦人壽、三商美邦人壽及特定專案保費",
+      "x-payment-platforms": "透過繳費平台（i繳費、e-Bill、醫指付等）繳的費用",
+      "x-installment": "分期交易",
+      "x-offshore-invest": "境外投資與匯款平台（Binance、eToro、Wise、Revolut 等）",
+      "x-stored": "信用卡自動儲值金"
+     }
+    }
+   }
+  },
+  "co": {
+   "versions": {
+    "fubon-costco@2026": {
+     "from": "2026-01-01",
+     "to": "2027-12-31",
+     "verified": "2026-10-31",
+     "rules": {
+      "costco-in": {
+       "label": "Costco 店內消費（含會員費、MyCharge 充電；不含自助加油站）",
+       "rate": "2%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [
+        "costco"
+       ],
+       "excludes": [],
+       "terms": ""
+      },
+      "costco-online": {
+       "label": "Costco 線上購物 3% 無上限（至 2027/12/31）",
+       "rate": "3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [
+        "costco-online"
+       ],
+       "excludes": [],
+       "terms": ""
+      },
+      "base": {
+       "label": "店外一般消費",
+       "rate": "1%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "base-ovs": {
+       "label": "海外一般消費",
+       "rate": "1%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "insurance": {
+       "label": "保費（或改選分期 0 利率）",
+       "rate": "0.5%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "travel-ovs": {
+       "label": "國外實體商店加碼 4%（每月登錄）",
+       "rate": "4%",
+       "cap": "每月 600",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "每月 1 日 00:00 開放登錄，每月限量 5 萬名、額滿提前結束；與航空、旅行社、訂房、免稅店加碼共用每月 600 元上限。LINE Pay 等第三方支付不算。"
+      },
+      "travel-air": {
+       "label": "指定航空加碼 2%（每月登錄）",
+       "rate": "2%",
+       "cap": "每月 600",
+       "from": "",
+       "to": "",
+       "places": [
+        "cathay-pacific",
+        "china-airlines",
+        "emirates",
+        "eva-air",
+        "mandarin",
+        "starlux",
+        "uniair"
+       ],
+       "excludes": [],
+       "terms": "每月登錄、每月限量 5 萬名；與其他精選旅遊加碼共用每月 600 元上限。帳單要顯示航空公司名稱，第三方支付不算。"
+      },
+      "travel-partner": {
+       "label": "指定旅行社、訂房平台、免稅店加碼 2%（每月登錄）",
+       "rate": "2%",
+       "cap": "每月 600",
+       "from": "",
+       "to": "",
+       "places": [
+        "agoda",
+        "booking-com",
+        "cola-tour",
+        "everrich",
+        "expedia",
+        "eztravel",
+        "galilee",
+        "hotels-com",
+        "setour",
+        "settour",
+        "travel4u",
+        "trip-com"
+       ],
+       "excludes": [],
+       "terms": "每月登錄、每月限量 5 萬名；與其他精選旅遊加碼共用每月 600 元上限。旅行社另含鳳凰旅遊，免稅店另含采盟（本站沒建這兩家商店）。訂房平台選到店付款會以飯店名稱入帳，不算；第三方支付不算。"
+      }
+     },
+     "exclusions": {
+      "x-general-def": "稅款、規費、學雜費、醫療院所費用與各政府繳費平台不算一般消費",
+      "x-cvs": "便利商店消費（含綁該超商的 icash Pay、全盈+PAY、LINE Pay 等）不算一般消費",
+      "x-px": "全聯、大全聯（含線上購物與 PX Pay、全支付等各種付款方式）不算一般消費",
+      "x-micro": "聯合信用卡中心小額支付平台特約商店不算一般消費",
+      "x-util": "水電瓦斯、電信費、路邊停車費等事業單位費用不算一般消費（電信門市買手機等一般消費不在此限）",
+      "x-sv": "自動加值儲值金不算一般消費",
+      "x-installment": "分期與紅利折抵規則依官網"
+     }
+    }
+   }
+  },
+  "cu": {
+   "versions": {
+    "cathay-cube@2026": {
+     "from": "2026-01-01",
+     "to": "2026-12-31",
+     "verified": "2026-10-31",
+     "rules": {
+      "base": {
+       "label": "國內一般消費",
+       "rate": "0.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "一般消費 0.3%；保費也只有 0.3%。"
+      },
+      "base-ovs": {
+       "label": "海外一般消費",
+       "rate": "0.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "dining-shopping": {
+       "label": "樂饗購",
+       "rate": "Level 1 2%、Level 2 3%、Level 3 3.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [
+        "breeze",
+        "cosmed",
+        "fe21",
+        "foodpanda",
+        "mcdonalds",
+        "shin-kong-mitsukoshi",
+        "sogo",
+        "uber-eats",
+        "watsons"
+       ],
+       "excludes": [
+        "beyond-plaza",
+        "bigcity",
+        "chungyo",
+        "citylink",
+        "hanshin",
+        "hanshin-arena",
+        "kssogo",
+        "lalaport",
+        "lihpao-outlet",
+        "metrowalk",
+        "taimall",
+        "taipei-101-mall",
+        "taroko-mall"
+       ],
+       "terms": "Level 1／2／3 分別 2%／3%／3.3%（官方卡片頁權益分級表）。Uber Eats 不含 Uber One 會員費；國內餐飲不含餐券。"
+      },
+      "digital": {
+       "label": "玩數位",
+       "rate": "Level 1 2%、Level 2 3%、Level 3 3.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [
+        "apple-services",
+        "canva",
+        "chatgpt",
+        "claude",
+        "coupang",
+        "disney-plus",
+        "duolingo",
+        "gemini",
+        "google-play",
+        "momo",
+        "netflix",
+        "notion",
+        "pchome",
+        "perplexity",
+        "shopee",
+        "spotify",
+        "taobao",
+        "youtube-premium"
+       ],
+       "excludes": [],
+       "terms": "Level 1／2／3 分別 2%／3%／3.3%。另含 Cursor、Gamma、Speak、Max 與小樹購（本站沒建這些商店）；PChome 不含儲值與電子票券。"
+      },
+      "travel-ovs": {
+       "label": "趣旅行 海外實體",
+       "rate": "Level 1 2%、Level 2 3%、Level 3 3.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "含國外餐飲、飯店到店付款；東京迪士尼、哈利波特影城、大阪環球影城也算。海外網購不在這一項。"
+      },
+      "travel": {
+       "label": "趣旅行 交通、航空與旅遊平台",
+       "rate": "Level 1 2%、Level 2 3%、Level 3 3.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [
+        "agoda",
+        "airasia",
+        "airbnb",
+        "ana",
+        "booking-com",
+        "car-plus",
+        "cathay-pacific",
+        "china-airlines",
+        "cola-tour",
+        "easyrent",
+        "emirates",
+        "eva-air",
+        "ezfly",
+        "eztravel",
+        "hoshino",
+        "irent",
+        "jal",
+        "jetstar",
+        "kkday",
+        "klook",
+        "koreanair",
+        "peach",
+        "scoot",
+        "setour",
+        "settour",
+        "singapore-air",
+        "starlux",
+        "taiwan-taxi",
+        "thsr",
+        "tigerair",
+        "trip-com",
+        "uber",
+        "vietjet",
+        "yoxi"
+       ],
+       "excludes": [],
+       "terms": "Level 1／2／3 分別 2%／3%／3.3%。航空限航空公司臨櫃、官網或 App 購票；國內叫車不含長租、機場接送與代駕；旅行社限直營門市。另含 Grab、Suica 等 Apple 錢包交通卡、聯合／達美／土耳其／卡達／法國航空、東橫 INN、全球迪士尼飯店與五福、燦星、山富等旅行社（本站沒建這些商店）。"
+      },
+      "select": {
+       "label": "集精選 2%",
+       "rate": "2%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [
+        "carrefour",
+        "cpc",
+        "evalue",
+        "evoasis",
+        "familymart",
+        "ikea",
+        "lejiakang",
+        "lopia",
+        "pxmart",
+        "seven-eleven",
+        "u-power"
+       ],
+       "excludes": [],
+       "terms": "超商、全聯限實體門市且不含大全聯；超商用 OPEN 錢包、My FamiPay，全聯用 PX Pay 店內付款也算。排除菸品、代收代售、禮券。充電站 U-POWER、EVOASIS、EVALUE 也算（另含 TAIL、iCharging 與車麻吉、uTagGo 停車，本站沒建這些商店）。"
+      },
+      "fpg": {
+       "label": "台塑家 2%",
+       "rate": "2%",
+       "cap": "無上限",
+       "from": "2026-06-01",
+       "to": "",
+       "places": [
+        "familymart",
+        "formosa-petrol",
+        "hilife",
+        "seven-eleven",
+        "speedmall-fuel"
+       ],
+       "excludes": [],
+       "terms": "加油站限本島；超商限實體門市。另含台塑生醫、長庚生技、台塑蔬菜門市與台塑購物網。加油另有每公升最高 3 元的回饋，本站未計入。"
+      },
+      "pxpay": {
+       "label": "全支付方案 2%",
+       "rate": "2%",
+       "cap": "無上限",
+       "from": "2026-04-22",
+       "to": "",
+       "places": [
+        "px-mart-large",
+        "pxmart"
+       ],
+       "excludes": [],
+       "terms": "要用全支付綁 CUBE 卡付款；全支付其他國內合作通路也算。繳稅、繳費、儲值、乘車碼、菸酒、禮券不算。"
+      },
+      "fixed-dom": {
+       "label": "固定回饋 一般消費 1.2%",
+       "rate": "1.2%",
+       "cap": "無上限",
+       "from": "2026-08-03",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "8/3–12/31 期間只能切入一次，切入後鎖到 12/31；保費仍 0.3%，超商、全聯等排除項目仍是 0。"
+      },
+      "fixed-ovs": {
+       "label": "固定回饋 海外實體 2.5%",
+       "rate": "2.5%",
+       "cap": "無上限",
+       "from": "2026-08-03",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "含國外餐飲、飯店到店付款；海外網購只算 1.2%。"
+      },
+      "autumn-jp": {
+       "label": "秋日遊 日本實體 3.5%",
+       "rate": "3.5%",
+       "cap": "無上限",
+       "from": "2026-10-01",
+       "to": "2026-11-30",
+       "places": [],
+       "excludes": [],
+       "terms": "日本機場指定免稅店 4%；日本 UNIQLO、ABC-MART、Loft、3COINS、Alpen、寶可夢中心、SANRIO 等指定街邊門市 5%（不含百貨店中櫃）。各店另有 App 領券加碼，本站未計入。"
+      },
+      "autumn-jp-5": {
+       "label": "秋日遊 日本人氣愛店 5%",
+       "rate": "5%",
+       "cap": "無上限",
+       "from": "2026-10-01",
+       "to": "2026-11-30",
+       "places": [
+        "jp-abc-mart",
+        "jp-alpen",
+        "jp-loft",
+        "jp-uniqlo"
+       ],
+       "excludes": [],
+       "terms": "官方方案頁人氣愛店：UNIQLO、Alpen GROUP（Alpen、SPORTS DEPO、GOLF5）、ABC-MART、Loft 日本實體門市 5%（含一般消費 0.3%）；不含百貨及商場門市、店中櫃、線上購物、期間限定快閃店，帳單店名需符合官方指定名稱。寶可夢中心、SANRIO、KIDDY LAND、3COINS 只限官方列出的指定門市，本站未建。"
+      },
+      "autumn-ota": {
+       "label": "秋日遊 旅遊訂購 3.5%",
+       "rate": "3.5%",
+       "cap": "無上限",
+       "from": "2026-10-01",
+       "to": "2026-11-30",
+       "places": [
+        "agoda",
+        "cathay-pacific",
+        "cola-tour",
+        "eztravel",
+        "kkday",
+        "settour",
+        "tigerair"
+       ],
+       "excludes": [],
+       "terms": "國泰航空、台灣虎航限臨櫃、官網、App 購票；同為 3.5% 的還有 Club Med；Hotels.com／Expedia 專屬網頁 5%。"
+      },
+      "autumn-ota3": {
+       "label": "秋日遊 Trip.com／Klook 3%",
+       "rate": "3%",
+       "cap": "無上限",
+       "from": "2026-10-01",
+       "to": "2026-11-30",
+       "places": [
+        "klook",
+        "trip-com"
+       ],
+       "excludes": [],
+       "terms": "Klook 指定日本商品 5%，但只限直接刷實體卡，加入 Apple Pay 也不算。"
+      },
+      "autumn-tw5": {
+       "label": "秋日遊 國內日系 5%",
+       "rate": "5%",
+       "cap": "無上限",
+       "from": "2026-10-01",
+       "to": "2026-11-30",
+       "places": [
+        "donki",
+        "pizza-hut",
+        "qiandu",
+        "sukiya",
+        "sushiexpress"
+       ],
+       "excludes": [],
+       "terms": "唐吉訶德限台灣 6 家門市；爭鮮、錢都、SUKIYA、必勝客不含設在百貨、商場、車站、美食街的門市，也不含 inline 訂位或外帶刷卡。同為 5% 的還有明曜百貨、Xpark、UNITED ARROWS 官網、客美多與指定日系飯店；HANDS 南港 LaLaport 8%。"
+      },
+      "autumn-tw8": {
+       "label": "秋日遊 國內日系 8%",
+       "rate": "8%",
+       "cap": "無上限",
+       "from": "2026-10-01",
+       "to": "2026-11-30",
+       "places": [
+        "orange-shabu"
+       ],
+       "excludes": [],
+       "terms": "官網國內餐飲 8% 列「橘色涮涮屋(一館|二館|台中館)」，只限這三家門市。同為 8% 的還有雞湯桑指定門市、初魚鮨、朝炭、侍燒肉、梵燒肉等（本站未建商店）。"
+      },
+      "autumn-tw35": {
+       "label": "秋日遊 國內日系 3.5%",
+       "rate": "3.5%",
+       "cap": "無上限",
+       "from": "2026-10-01",
+       "to": "2026-11-30",
+       "places": [
+        "jpmed",
+        "mos-burger",
+        "sogo",
+        "sushiro"
+       ],
+       "excludes": [],
+       "terms": "日藥本舖限指定門市（不含百貨商場內門市）；UNIQLO／GU 網路商店、MITSUI OUTLET PARK、LaLaport 為 3%。"
+      }
+     },
+     "exclusions": {
+      "x-micropay": "聯合信用卡處理中心小額支付特店（如超商、速食、停車）",
+      "x-cvs": "便利商店（實體與線上）",
+      "x-px": "全聯、大全聯（實體與線上）",
+      "x-tax": "稅款、學費、公務機關費用",
+      "x-util": "公用事業費用（含網路通訊、影音服務費）、路邊停車、繳費平台（電信門市買手機等一般消費不在此限）",
+      "x-stored": "悠遊卡、一卡通、icash 加值與 eTag 儲值"
+     }
+    },
+    "cathay-cube@2027h1": {
+     "from": "2027-01-01",
+     "to": "2027-06-30",
+     "verified": "2026-12-23",
+     "rules": {
+      "base": {
+       "label": "國內一般消費",
+       "rate": "0.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "一般消費 0.3%；保費也只有 0.3%。"
+      },
+      "base-ovs": {
+       "label": "海外一般消費",
+       "rate": "0.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": ""
+      },
+      "dining-shopping": {
+       "label": "樂饗購",
+       "rate": "Level 1 2%、Level 2 3%、Level 3 3.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [
+        "breeze",
+        "cosmed",
+        "fe21",
+        "foodpanda",
+        "mcdonalds",
+        "shin-kong-mitsukoshi",
+        "sogo",
+        "uber-eats",
+        "watsons"
+       ],
+       "excludes": [
+        "beyond-plaza",
+        "lihpao-outlet",
+        "taroko-mall"
+       ],
+       "terms": "Level 1／2／3 分別 2%／3%／3.3%。國內餐飲不含餐券。"
+      },
+      "digital": {
+       "label": "玩數位",
+       "rate": "Level 1 2%、Level 2 3%、Level 3 3.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [
+        "apple-services",
+        "canva",
+        "chatgpt",
+        "claude",
+        "coupang",
+        "disney-plus",
+        "duolingo",
+        "gemini",
+        "google-play",
+        "momo",
+        "netflix",
+        "notion",
+        "pchome",
+        "perplexity",
+        "shopee",
+        "spotify",
+        "youtube-premium"
+       ],
+       "excludes": [],
+       "terms": "Level 1／2／3 分別 2%／3%／3.3%。另含 Cursor、Gamma、Speak、HBO Max 與小樹購；PChome 不含儲值與電子票券。"
+      },
+      "travel-ovs": {
+       "label": "趣旅行 海外實體",
+       "rate": "Level 1 2%、Level 2 3%、Level 3 3.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "含國外餐飲、飯店到店付款；東京迪士尼、哈利波特影城、大阪環球影城也算。海外網購不在這一項。"
+      },
+      "travel": {
+       "label": "趣旅行 交通、航空、飯店與旅遊平台",
+       "rate": "Level 1 2%、Level 2 3%、Level 3 3.3%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [
+        "agoda",
+        "airasia",
+        "ana",
+        "cathay-pacific",
+        "china-airlines",
+        "cloud-hotel",
+        "cola-tour",
+        "emirates",
+        "eva-air",
+        "evergreen-hotels",
+        "ezfly",
+        "eztravel",
+        "hotel-royal",
+        "jal",
+        "jetstar",
+        "kkday",
+        "klook",
+        "koreanair",
+        "lakeshore",
+        "lifetour",
+        "peach",
+        "regent",
+        "scoot",
+        "setour",
+        "settour",
+        "singapore-air",
+        "starlux",
+        "taiwan-taxi",
+        "thsr",
+        "tigerair",
+        "travel4u",
+        "trip-com",
+        "uber",
+        "vietjet",
+        "yoxi"
+       ],
+       "excludes": [],
+       "terms": "Level 1／2／3 分別 2%／3%／3.3%。航空限航空公司臨櫃、官網或 App 購票；叫車只算 App 或車上刷卡的短程叫車；飯店限指定集團臨櫃或官網付款；旅行社限直營。另含 Grab、Apple 錢包交通卡、其他指定航空、飯店與旅行社。"
+      },
+      "select": {
+       "label": "集精選 2%",
+       "rate": "2%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [
+        "cpc",
+        "evalue",
+        "evoasis",
+        "familymart",
+        "lopia",
+        "u-power"
+       ],
+       "excludes": [],
+       "terms": "超商只剩全家實體門市（My FamiPay 店內付款也算）；中油限直營站。另含 iCharging 與車麻吉、uTagGo 停車。排除菸品、代收代售、禮券。"
+      },
+      "fpg": {
+       "label": "台塑家 2%",
+       "rate": "2%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [
+        "familymart",
+        "formosa-petrol",
+        "hilife",
+        "seven-eleven",
+        "speedmall-fuel"
+       ],
+       "excludes": [],
+       "terms": "加油站限本島；超商限實體門市。另含台塑生醫、長庚生技、台塑蔬菜門市與台塑購物網。"
+      },
+      "pxpay": {
+       "label": "全支付方案 2%",
+       "rate": "2%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [
+        "px-mart-large",
+        "pxmart"
+       ],
+       "excludes": [],
+       "terms": "要用全支付綁 CUBE 卡付款（全聯用 PXPay 也算，大全聯限全支付）；全支付其他國內合作通路也算。繳稅、繳費、儲值、乘車碼、菸酒、禮券不算。"
+      },
+      "fixed-dom": {
+       "label": "固定回饋 一般消費 1.2%",
+       "rate": "1.2%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "上半年只能切入一次，切入後鎖到 6/30；保費仍 0.3%，超商、全聯等排除項目仍是 0。"
+      },
+      "fixed-ovs": {
+       "label": "固定回饋 海外實體 2.5%",
+       "rate": "2.5%",
+       "cap": "無上限",
+       "from": "",
+       "to": "",
+       "places": [],
+       "excludes": [],
+       "terms": "含國外餐飲、飯店到店付款；海外網購只算 1.2%。"
+      }
+     },
+     "exclusions": {
+      "x-micropay": "聯合信用卡處理中心小額支付特店（如超商、速食、停車）",
+      "x-cvs": "便利商店（實體與線上）",
+      "x-px": "全聯、大全聯（實體與線上）",
+      "x-tax": "稅款、學費、公務機關費用",
+      "x-util": "公用事業費用（含網路通訊、影音服務費）、路邊停車、繳費平台（電信門市買手機等一般消費不在此限）",
+      "x-stored": "悠遊卡、一卡通、icash 加值與 eTag 儲值"
+     }
+    }
+   }
+  }
+ }
+}

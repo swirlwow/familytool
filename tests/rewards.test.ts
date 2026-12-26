@@ -30,3 +30,21 @@ it('keeps verified 2027 offers, excludes expired rates, and warns ahead',()=>{
  expect(compare(shop('PChome'),'me',1000,defaults,'2027-01-01').find(x=>x.id==='mo')?.valid).toBe(false);
  expect(compare(shop('PChome'),'husband',1000,defaults,'2027-07-01').find(x=>x.id==='cu')?.value).toBe(0)
 });
+
+it('follows the CUBE plans and drops the channels removed in 2027',()=>{
+ const cube=(name:string,day:string,opt=defaults)=>compare(shop(name),'husband',1000,opt,day).find(x=>x.id==='cu')!;
+ for(const name of ['全聯','大全聯'])expect(cube(name,'2027-01-01')).toMatchObject({plan:'全支付',rate:2,value:20});
+ expect(cube('7-ELEVEN','2027-01-01')).toMatchObject({plan:'台塑家',rate:2});
+ expect(cube('全家','2027-01-01')).toMatchObject({plan:'集精選',rate:2});
+ expect(cube('Gemini','2027-01-01',{...defaults,cube:'3.3'})).toMatchObject({plan:'玩數位',rate:3.3});
+ expect(cube('全聯','2027-01-01',{...defaults,cube:'3.3'}).rate).toBe(2);
+ for(const [name,plan] of [['淘寶','玩數位'],['Booking.com','趣旅行'],['Airbnb','趣旅行']]){
+  expect(cube(name,'2026-12-31')).toMatchObject({plan,rate:2,valid:true,end:'2026-12-31'});
+  expect(cube(name,'2027-01-01')).toMatchObject({plan:'一般消費',rate:0.3,valid:true});
+ }
+ const fixed={...defaults,cube:'fixed'};
+ expect(cube('海外實體','2027-01-01',fixed).rate).toBe(2.5);
+ expect(cube('ChatGPT','2027-01-01',fixed).rate).toBe(1.2);
+ expect(cube('全聯','2027-01-01',fixed).value).toBe(0);
+ expect(compare(shop('全聯'),'husband',1000,defaults,'2027-01-01')[0].id).toBe('cu');
+});
