@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { parseBillAmount, billNeedsDetails, billNoPaymentDue, validBillNote } from "./bills";
+import { scaleSplits, parseBillAmount, billNeedsDetails, billNoPaymentDue, validBillNote } from "./bills";
+
+describe("scaling splits to a corrected amount", () => {
+  it("keeps proportions in cents and never exceeds the new total", () => {
+    expect(scaleSplits([{ payer_id: "a", amount: 205.5 }], 411, 511)).toEqual([{ payer_id: "a", amount: 255.5 }]);
+    expect(scaleSplits([{ amount: 30 }], 100, 50)).toEqual([{ amount: 15 }]);
+    expect(scaleSplits([{ amount: 1 }, { amount: 1 }], 2, 0.05)).toEqual([{ amount: 0.03 }, { amount: 0.02 }]);
+    expect(scaleSplits([], 411, 511)).toEqual([]);
+  });
+});
 
 describe("bill zero-due and notes", () => {
   it("accepts explicit zero and positive amounts but not empty, invalid or negative input", () => {

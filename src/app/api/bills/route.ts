@@ -86,6 +86,7 @@ function validateSplits(params: {
  * GET /api/bills?workspace_id=...&ym=YYYY-MM
  * or /api/bills?workspace_id=...&from=YYYY-MM-DD&to=YYYY-MM-DD
  * or /api/bills?workspace_id=...&scope=reminders
+ * or /api/bills?workspace_id=...&payment_of=<帳單 id>（這筆帳單的付款記帳、分攤，以及是否已有還款）
  * 固定帳單有指定信用卡、且信用卡管理有同月帳單時，回傳的截止日與付款狀態以信用卡管理為準（資料庫原值不變）。
  *    （所有未繳清帳單，不限日期、含無截止日；另含已繳的 status_only 帳單，用來判斷舊期是否已併入下期）
  */
@@ -96,6 +97,24 @@ export async function GET(req: Request) {
     const ym = searchParams.get("ym") || "";
     let from = searchParams.get("from") || "";
     let to = searchParams.get("to") || "";
+
+    const paymentOf = searchParams.get("payment_of");
+    if (paymentOf) {
+      if (!workspace_id) return apiError("缺少 workspace_id");
+      const { data: payments, error: paymentError } = await supabase
+        .from("ledger_entries")
+        .select("id, entry_date, merchant, amount, payer_id, ledger_splits(id, payer_id, amount)")
+        .eq("workspace_id", workspace_id)
+        .eq("bill_instance_id", paymentOf)
+        .order("entry_date");
+      if (paymentError) return apiInternalError(paymentError, { context: "Load bill payments" });
+      const splitIds = (payments || []).flatMap(p => p.ledger_splits.map(s => s.id));
+      const { count, error: settledError } = splitIds.length
+        ? await supabase.from("settlement_items").select("id", { count: "exact", head: true }).eq("workspace_id", workspace_id).in("split_id", splitIds)
+        : { count: 0, error: null };
+      if (settledError) return apiInternalError(settledError, { context: "Check bill settlements" });
+      return NextResponse.json({ data: payments || [], settled: (count || 0) > 0 });
+    }
 
     const forReminders = searchParams.get("scope") === "reminders";
 
@@ -143,10 +162,13 @@ export async function GET(req: Request) {
 /**
  * POST /api/bills
  * body:
- *  - action?: "create" | "pay_to_ledger"
+ *  - action?: "create" | "pay_to_ledger" | "correct_paid" | ...
  *
  * ✅ create:
  * { workspace_id, period(YYYY-MM), name_snapshot, amount_due, due_date, billing_start?, billing_end? }
+ *
+ * ✅ correct_paid（帳單、付款記帳與分攤一起更正；已有還款或多次付款時拒絕）:
+ * { action:"correct_paid", workspace_id, bill_instance_id, expected_amount, amount, splits?: [{payer_id, amount}] }
  *
  * ✅ pay_to_ledger:
  * { action:"pay_to_ledger", workspace_id, bill_instance_id, pay_amount, entry_date, payer_id, pay_method?, category_id?, merchant?, note?,
@@ -329,6 +351,26 @@ export async function POST(req: Request) {
         .maybeSingle();
       if (error) return apiInternalError(error, { context: "Record card payment" });
       if (!saved) return apiError(stale, { status: 409 });
+      return NextResponse.json({ success: true });
+    }
+
+    if (action === "correct_paid") {
+      const { workspace_id, bill_instance_id, expected_amount, amount, splits } = body || {};
+      if (!workspace_id) return apiError("缺少 workspace_id");
+      if (!bill_instance_id) return apiError("缺少 bill_instance_id");
+      const corrected = parseBillAmount(amount);
+      const expected = parseBillAmount(expected_amount);
+      if (!corrected || corrected !== Number(amount)) return apiError("正確金額須大於 0，最多兩位小數");
+      if (expected === null) return apiError("帳單資料已有變動，請重新整理後再試");
+
+      const { error } = await supabase.rpc("correct_paid_bill_atomic", {
+        p_workspace_id: workspace_id,
+        p_bill_instance_id: bill_instance_id,
+        p_expected_amount: expected,
+        p_amount: corrected,
+        p_splits: Array.isArray(splits) ? splits : [],
+      });
+      if (error) return apiOperationError(error, { context: "Correct paid bill" });
       return NextResponse.json({ success: true });
     }
 
