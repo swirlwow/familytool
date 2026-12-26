@@ -1,0 +1,144 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
+import { fetchInvoices, readRpc } from "@/lib/invoices/client";
+import { canImport, contentFor, evenSplit, findRecorded, importKey, merchantFor, type RecordedEntry } from "@/lib/invoices/draft";
+import { invoiceDate, parseInvoicePage } from "@/lib/invoices/parse";
+import { isPeriod, periodLabel, periodOf, periodRange, recentPeriods, taiwanToday } from "@/lib/invoices/period";
+
+const raw = (number: string, extra: Record<string, unknown> = {}) => ({
+  invoice_number: number, issued_at: "2026-12-20T09:15:00", amount: 120, currency: "TWD",
+  seller: { tax_id: "12345678", name: "測試商店", category: "超商" },
+  items: [{ name: "牛奶", quantity: 2, unit_price: 60, subtotal: 120 }],
+  prize_status: "未開獎", prize_amount: 0, ...extra,
+});
+const page = (invoices: unknown[], paging = { current_page: 1, total_pages: 1, total_count: invoices.length }) => ({ invoices, paging });
+
+describe("invoice periods", () => {
+  it("uses the closing even month in ROC years and crosses the new year", () => {
+    expect(periodOf("2026-12-26")).toBe("11512");
+    expect(periodOf("2027-01-01")).toBe("11602");
+    expect(recentPeriods("2027-01-05", 3)).toEqual(["11602", "11512", "11510"]);
+    expect(recentPeriods("2026-12-31", 1)).toEqual(["11512"]);
+    expect(periodRange("11602")).toEqual({ from: "2027-01-01", to: "2027-02-28" });
+    expect(periodLabel("11512")).toBe("2026 年 11–12 月");
+    expect(isPeriod("11505")).toBe(false);
+  });
+  it("takes today from Taiwan, not from the server clock", () => {
+    expect(taiwanToday(new Date("2026-12-31T17:00:00Z"))).toBe("2027-01-01");
+  });
+});
+
+describe("reading the service's reply", () => {
+  it("reads the documented facts", () => {
+    const { invoices, totalPages } = parseInvoicePage(page([raw("AB-12345678")]));
+    expect(totalPages).toBe(1);
+    expect(invoices[0]).toEqual({ number: "AB12345678", date: "2026-12-20", amount: 120, currency: "TWD", seller: "測試商店",
+      sellerCategory: "超商", items: [{ name: "牛奶", quantity: 2, amount: 120 }], prize: { won: null, amount: null, status: "未開獎" } });
+  });
+  it("converts times to the Taiwan calendar day and rejects impossible dates", () => {
+    expect(invoiceDate("2026-12-31T17:30:00Z")).toBe("2027-01-01");
+    expect(invoiceDate("2026-12-31 23:30:00")).toBe("2026-12-31");
+    expect(invoiceDate("2026/1/5")).toBe("2026-01-05");
+    expect(invoiceDate("1151226")).toBe("2026-12-26");
+    expect(invoiceDate("20261226")).toBe("2026-12-26");
+    expect(invoiceDate("115/12/26")).toBe("2026-12-26");
+    expect(invoiceDate(1798300800)).toBe("2026-12-27");
+    expect(invoiceDate("2026-02-30")).toBe("");
+  });
+  it("tells a win, a loss and an undrawn invoice apart", () => {
+    const prize = (extra: Record<string, unknown>) => parseInvoicePage(page([raw("AB12345678", { prize_status: undefined, prize_amount: undefined, ...extra })])).invoices[0].prize;
+    expect(prize({ prize_status: "中獎", prize_amount: 200 })).toMatchObject({ won: true, amount: 200 });
+    expect(prize({ prize: { is_won: true, amount: "1,000" } })).toMatchObject({ won: true, amount: 1000 });
+    expect(prize({ prize_status: "未中獎", prize_amount: 0 }).won).toBe(false);
+    expect(prize({ winning_status: "not_won" }).won).toBe(false);
+    expect(prize({ prize_status: "未開獎", prize_amount: 0 }).won).toBeNull();
+    expect(prize({ prize_status: "pending" }).won).toBeNull();
+    expect(prize({}).won).toBeNull();
+  });
+  it("refuses an unknown format with field names only, never values", () => {
+    const odd = { invoice_number: "AB12345678", when: "2026-12-20", cost: 987 };
+    try {
+      parseInvoicePage(page([odd]));
+      expect.unreachable();
+    } catch (error) {
+      expect((error as { fields: string[] }).fields).toEqual(["invoice_number", "when", "cost"]);
+      expect(JSON.stringify(error)).not.toContain("987");
+    }
+    expect(() => parseInvoicePage({ rows: [{ a: 1 }], paging: { total_pages: 1, total_count: 1 } })).toThrow();
+    expect(() => parseInvoicePage({ invoices: [] })).toThrow();
+    expect(parseInvoicePage(page([])).invoices).toEqual([]);
+  });
+});
+
+describe("MCP connection", () => {
+  const calls: { headers: Record<string, string>; body: { id?: number; method: string; params?: { arguments?: { page: number } } } }[] = [];
+  let pages: unknown[];
+  beforeEach(() => {
+    calls.length = 0;
+    vi.stubEnv("INVOS_MCP_TOKEN", "inv_test");
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: { headers: Record<string, string>; body: string }) => {
+      const body = JSON.parse(init.body);
+      calls.push({ headers: init.headers, body });
+      if (body.method === "initialize") return Response.json({ jsonrpc: "2.0", id: body.id, result: { protocolVersion: "2025-06-18" } }, { headers: { "Mcp-Session-Id": "s1" } });
+      if (!body.id) return new Response(null, { status: 202 });
+      const result = { content: [{ type: "text", text: JSON.stringify(pages[body.params.arguments.page - 1]) }] };
+      return new Response(`event: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", id: body.id, result })}\n\n`, { headers: { "Content-Type": "text/event-stream" } });
+    }));
+  });
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+
+  it("keeps the session, reads every page and sorts newest first", async () => {
+    pages = [
+      page([raw("AB00000001")], { current_page: 1, total_pages: 2, total_count: 2 }),
+      page([raw("AB00000002", { issued_at: "2026-12-21" })], { current_page: 2, total_pages: 2, total_count: 2 }),
+    ];
+    expect((await fetchInvoices("11512")).map(item => item.number)).toEqual(["AB00000002", "AB00000001"]);
+    expect(calls.map(call => call.body.method)).toEqual(["initialize", "notifications/initialized", "tools/call", "tools/call"]);
+    expect(calls[3].headers).toMatchObject({ "Mcp-Session-Id": "s1", Authorization: "Bearer inv_test" });
+  });
+  it("refuses a period that came back short", async () => {
+    pages = [page([raw("AB00000001")], { current_page: 1, total_pages: 1, total_count: 3 })];
+    await expect(fetchInvoices("11512")).rejects.toMatchObject({ code: "INCOMPLETE" });
+  });
+  it("reports a missing key without connecting, and a rejected key", async () => {
+    vi.stubEnv("INVOS_MCP_TOKEN", "");
+    await expect(fetchInvoices("11512")).rejects.toMatchObject({ code: "NOT_CONFIGURED" });
+    expect(calls).toHaveLength(0);
+    vi.stubEnv("INVOS_MCP_TOKEN", "inv_old");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 401 })));
+    await expect(fetchInvoices("11512")).rejects.toMatchObject({ code: "KEY_REJECTED" });
+  });
+  it("finds the matching reply among stream notifications", () => {
+    const body = 'data: {"jsonrpc":"2.0","method":"notifications/message"}\n\ndata: {"jsonrpc":"2.0","id":4,\ndata: "result":{"ok":true}}\n\n';
+    expect(readRpc("text/event-stream", body, 4).result).toEqual({ ok: true });
+  });
+});
+
+describe("ledger drafts", () => {
+  const invoice = parseInvoicePage(page([raw("AB12345678")])).invoices[0];
+  const entry = (extra: Partial<RecordedEntry>): RecordedEntry => ({ id: "1", entry_date: "2026-12-20", amount: 120, merchant: null, consumption_content: null, request_key: null, ...extra });
+  it("recognises an imported invoice even after its date or amount was edited", () => {
+    const done = entry({ entry_date: "2026-10-01", amount: 5, request_key: importKey("11512", "AB12345678") });
+    expect(findRecorded("11512", invoice, [done]).imported).toBe(done);
+    expect(findRecorded("11510", invoice, [done]).imported).toBeNull();
+  });
+  it("suggests manual entries of the same amount within three days", () => {
+    const entries = [entry({ id: "near", entry_date: "2026-12-23" }), entry({ id: "far", entry_date: "2026-12-24" }), entry({ id: "price", amount: 121 }),
+      entry({ id: "other-invoice", request_key: importKey("11512", "AB99999999") })];
+    expect(findRecorded("11512", invoice, entries).similar.map(item => item.id)).toEqual(["near"]);
+  });
+  it("prefills shop, content and an even split", () => {
+    expect(merchantFor("統一超商股份有限公司第一門市", ["7-ELEVEN", "全聯"])).toBe("7-ELEVEN");
+    expect(merchantFor("全聯實業股份有限公司", ["7-ELEVEN", "全聯"])).toBe("全聯");
+    expect(merchantFor("巷口早餐", ["全聯"])).toBe("巷口早餐");
+    expect(contentFor(invoice)).toBe("牛奶 x2");
+    expect(contentFor({ ...invoice, items: Array.from({ length: 300 }, () => ({ name: "測試品項", quantity: 1, amount: 1 })) }).length).toBeLessThanOrEqual(1000);
+    expect(evenSplit(121, "a", [{ id: "a" }, { id: "b" }])).toEqual([{ payer_id: "b", amount: 60.5 }]);
+    expect(evenSplit(121, "", [{ id: "a" }, { id: "b" }])).toEqual([]);
+  });
+  it("leaves foreign-currency and zero invoices to be entered by hand", () => {
+    expect(canImport(invoice)).toBe(true);
+    expect(canImport({ ...invoice, currency: "USD" })).toBe(false);
+    expect(canImport({ ...invoice, amount: 0 })).toBe(false);
+  });
+});

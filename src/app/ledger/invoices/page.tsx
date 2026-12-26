@@ -1,0 +1,276 @@
+"use client";
+
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { Download, KeyRound, Trophy } from "lucide-react";
+import LedgerTabs from "@/components/LedgerTabs";
+import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
+import { LoadErrorNotice } from "@/components/ui/load-error-notice";
+import { clearLedgerMonthCache } from "@/hooks/useLedgerMonth";
+import { useLedgerMerchants } from "@/hooks/useLedgerMerchants";
+import { useMasterData } from "@/hooks/useMasterData";
+import { toast } from "@/hooks/use-toast";
+import { WORKSPACE_ID } from "@/lib/appConfig";
+import { getErrorMessage } from "@/lib/client/feedback";
+import { canImport, contentFor, evenSplit, findRecorded, importKey, merchantFor, type Draft, type RecordedEntry } from "@/lib/invoices/draft";
+import type { Invoice } from "@/lib/invoices/parse";
+import { periodLabel, recentPeriods, taiwanToday } from "@/lib/invoices/period";
+import { validateSplits } from "@/lib/ledger/splits";
+import { DraftFields, PaymentFields, type Options } from "./DraftFields";
+import "./invoices.css";
+
+type Failure = { message: string; code?: string; fields?: string[] };
+const noSubscription = () => () => {};
+const money = (value: number) => `$${value.toLocaleString()}`;
+const without = <T,>(record: Record<string, T>, key: string) => Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
+const query = (period: string) => new URLSearchParams({ workspace_id: WORKSPACE_ID ?? "", period });
+
+class LoadFailure extends Error {
+  constructor(public readonly detail: Failure) { super(detail.message); }
+}
+
+async function load<T>(url: string, fallback: string): Promise<T> {
+  const response = await fetch(url, { cache: "no-store" });
+  const json = await response.json().catch(() => ({}));
+  if (!response.ok || !Array.isArray(json.data)) {
+    throw new LoadFailure({ message: getErrorMessage(json, fallback), code: json.code, fields: json.fields });
+  }
+  return json.data;
+}
+const loadRecorded = (period: string) => load<RecordedEntry[]>(`/api/invoices/recorded?${query(period)}`, "記帳資料讀取失敗，請重試");
+
+export default function InvoiceImportPage() {
+  // The page is prerendered, so today must come from the device: the build day would go stale.
+  const today = useSyncExternalStore(noSubscription, () => taiwanToday(), () => "");
+  const periods = useMemo(() => (today ? recentPeriods(today) : []), [today]);
+  const [picked, setPeriod] = useState("");
+  const period = picked || periods[0] || "";
+  const [result, setResult] = useState<{ period: string; invoices: Invoice[] } | null>(null);
+  const [recorded, setRecorded] = useState<RecordedEntry[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [shared, setShared] = useState<Pick<Draft, "pay_method" | "payer_id" | "splits">>({ pay_method: "", payer_id: "", splits: [] });
+  const [hideDone, setHideDone] = useState(true);
+  const [confirming, setConfirming] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const request = useRef(0);
+
+  const master = useMasterData();
+  const merchants = useLedgerMerchants(WORKSPACE_ID ?? "");
+  const options: Options = useMemo(() => ({
+    categories: master.catsExpense, payMethods: master.payMethods, payers: master.payers,
+    merchants: merchants.items.filter(item => item.is_active).map(item => item.name),
+  }), [master.catsExpense, master.payMethods, master.payers, merchants.items]);
+
+  const rows = useMemo(() => (result?.invoices ?? []).map(invoice => ({ invoice, ...findRecorded(result!.period, invoice, recorded) })), [result, recorded]);
+  const visible = rows.filter(row => !hideDone || !row.imported);
+  const importedCount = rows.filter(row => row.imported).length;
+  const chosen = rows.filter(row => drafts[row.invoice.number] && !row.imported);
+  const total = chosen.reduce((sum, row) => sum + row.invoice.amount, 0);
+  const wins = rows.filter(row => row.invoice.prize.won);
+  const unknownPrize = rows.length > 0 && rows.every(row => row.invoice.prize.won === null && !row.invoice.prize.status);
+
+  async function read() {
+    const id = ++request.current;
+    setLoading(true); setFailure(null); setResult(null); setDrafts({}); setErrors({});
+    try {
+      // Both are needed: without the ledger there is no way to warn about purchases already recorded.
+      const [invoices, entries] = await Promise.all([
+        load<Invoice[]>(`/api/invoices?${query(period)}`, "發票讀取失敗，請重試"), loadRecorded(period),
+      ]);
+      if (id !== request.current) return;
+      setRecorded(entries);
+      setResult({ period, invoices });
+    } catch (error) {
+      if (id === request.current) setFailure(error instanceof LoadFailure ? error.detail : { message: "發票讀取失敗，請檢查連線" });
+    } finally {
+      if (id === request.current) setLoading(false);
+    }
+  }
+
+  function withShared(draft: Draft, amount: number): Draft {
+    const split = shared.splits[0];
+    return { ...draft, pay_method: shared.pay_method, payer_id: shared.payer_id,
+      splits: split ? evenSplit(amount, shared.payer_id, options.payers).map(item => ({ ...item, payer_id: split.payer_id })) : [] };
+  }
+
+  function toggle(invoice: Invoice, checked: boolean) {
+    setErrors(current => without(current, invoice.number));
+    setDrafts(current => {
+      const rest = without(current, invoice.number);
+      return checked ? { ...rest, [invoice.number]: withShared({
+        merchant: merchantFor(invoice.seller, options.merchants), group: "", category_id: "",
+        consumption_content: contentFor(invoice), pay_method: "", payer_id: "", splits: [],
+      }, invoice.amount) } : rest;
+    });
+  }
+
+  function review() {
+    const found: Record<string, string> = {};
+    for (const { invoice } of chosen) {
+      const draft = drafts[invoice.number];
+      const check = validateSplits({ type: "expense", amount: invoice.amount, payer_id: draft.payer_id || null, splits: draft.splits });
+      if (!check.ok) found[invoice.number] = check.error;
+    }
+    setErrors(found);
+    if (Object.keys(found).length) toast({ variant: "destructive", title: "拆帳資料不完整", description: "請先修正標示的發票。" });
+    else setConfirming(true);
+  }
+
+  async function save() {
+    if (!result || saving) return;
+    setSaving(true);
+    const failed: Record<string, string> = {};
+    for (const { invoice } of chosen) {
+      const draft = drafts[invoice.number];
+      try {
+        const response = await fetch("/api/ledger", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            workspace_id: WORKSPACE_ID, entry_date: invoice.date, type: "expense", amount: invoice.amount,
+            category_id: draft.category_id || null, pay_method: draft.pay_method || null, merchant: draft.merchant.trim() || null,
+            consumption_content: draft.consumption_content || null, note: `發票 ${invoice.number}`,
+            payer_id: draft.payer_id || null, splits: draft.splits, request_key: importKey(result.period, invoice.number),
+          }),
+        });
+        const json = await response.json().catch(() => ({}));
+        if (!response.ok) failed[invoice.number] = getErrorMessage(json, "新增失敗，請重試");
+      } catch {
+        failed[invoice.number] = "連線中斷，請重試";
+      }
+    }
+    clearLedgerMonthCache();
+    try {
+      // Ask the ledger what was really saved: a lost reply does not mean that the entry is missing.
+      const entries = await loadRecorded(result.period);
+      const keys = new Set(entries.map(entry => entry.request_key));
+      const saved = chosen.filter(({ invoice }) => keys.has(importKey(result.period, invoice.number)));
+      const missing = chosen.length - saved.length;
+      setRecorded(entries);
+      setDrafts(current => Object.fromEntries(Object.entries(current).filter(([number]) => !saved.some(row => row.invoice.number === number))));
+      setErrors(Object.fromEntries(chosen.filter(row => !saved.includes(row)).map(({ invoice }) => [invoice.number, failed[invoice.number] ?? "沒有寫入，請重試"])));
+      toast(missing ? { variant: "destructive", title: `已新增 ${saved.length} 筆，${missing} 筆未完成`, description: "未完成的發票仍保留勾選，可直接重試。" }
+        : { title: `已新增 ${saved.length} 筆記帳` });
+    } catch {
+      setResult(null); setDrafts({}); setErrors({});
+      setFailure({ message: "無法確認寫入結果。請重新讀取，已寫入的發票會標示為已匯入，不會重複記帳。" });
+    } finally {
+      setSaving(false); setConfirming(false);
+    }
+  }
+
+  const uncategorized = chosen.filter(row => !drafts[row.invoice.number].category_id).length;
+  const similar = chosen.filter(row => row.similar.length).length;
+
+  return (
+    <main className="app-page everyday-pilot ledger-pilot invoice-import">
+      <div className="app-page-inner max-w-6xl">
+        <LedgerTabs active="invoices" />
+
+        <section className="invoice-toolbar" aria-label="讀取發票">
+          <label>發票期別
+            <select className="select select-bordered" value={period} disabled={loading || saving} onChange={event => {
+              setPeriod(event.target.value); setResult(null); setFailure(null); setDrafts({}); setErrors({});
+            }}>
+              {periods.map((item, index) => <option key={item} value={item}>{periodLabel(item)}{index === 0 ? "（本期）" : ""}</option>)}
+            </select>
+          </label>
+          <button type="button" className="btn bg-sky-600 text-white" disabled={!period || loading || saving || master.loading} onClick={() => void read()}>
+            <Download className={`h-4 w-4 ${loading ? "animate-pulse" : ""}`} aria-hidden="true" />{loading ? "讀取中…" : "讀取發票"}
+          </button>
+          <p>資料來自發票存摺，只會讀取。勾選並確認後才會記帳。</p>
+        </section>
+
+        {master.error && <LoadErrorNotice title="分類與付款人讀取失敗" description={master.error} onRetry={() => void master.refresh()} />}
+
+        {failure?.code === "NOT_CONFIGURED" ? (
+          <section className="invoice-setup" role="alert">
+            <h2><KeyRound className="h-5 w-5" aria-hidden="true" />還沒有設定發票存摺金鑰</h2>
+            <ol>
+              <li>在發票存摺 App 開啟「個人設定 › 隱私與通知 › 我的金鑰」，建立一把金鑰。</li>
+              <li>在 Vercel 的 familytool 專案，新增環境變數 <code>INVOS_MCP_TOKEN</code>，把金鑰貼在那裡。</li>
+              <li>重新部署後，回到這頁讀取發票。</li>
+            </ol>
+            <p>金鑰能讀取你的消費紀錄，請不要貼到聊天或便條。最長 180 天會到期，到期後要換新的。</p>
+          </section>
+        ) : failure && <>
+          <LoadErrorNotice title="無法讀取發票" description={failure.message} busy={loading} onRetry={() => void read()} />
+          {!!failure.fields?.length && <p className="invoice-hint">收到的欄位名稱（不含消費資料）：{failure.fields.join("、")}</p>}
+        </>}
+
+        {result && <>
+          {wins.length > 0 && <section className="invoice-wins" aria-label="中獎發票">
+            <Trophy className="h-5 w-5" aria-hidden="true" />
+            <div><strong>這一期有 {wins.length} 張中獎</strong>
+              <span>{wins.map(({ invoice }) => `${invoice.number}${invoice.prize.amount ? ` ${money(invoice.prize.amount)}` : ""}`).join("、")}</span>
+            </div>
+          </section>}
+
+          <section className="invoice-shared" aria-label="共同設定">
+            <h2>共同設定</h2>
+            <div className="invoice-fields">
+              <PaymentFields value={shared} options={options} onChange={setShared} disabled={saving} />
+              <button type="button" className="invoice-apply" disabled={!chosen.length || saving} onClick={() => setDrafts(current =>
+                Object.fromEntries(chosen.map(({ invoice }) => [invoice.number, withShared(current[invoice.number], invoice.amount)])))}>
+                套用到已勾選的 {chosen.length} 筆
+              </button>
+            </div>
+            <p className="invoice-hint">之後勾選的發票會自動帶入這些設定，每一筆仍可個別修改。</p>
+          </section>
+
+          <section className="invoice-list" aria-label="發票清單">
+            <header>
+              <h2>{periodLabel(result.period)}發票，共 {rows.length} 張</h2>
+              {importedCount > 0 && <label className="invoice-check"><input type="checkbox" checked={hideDone} onChange={event => setHideDone(event.target.checked)} />隱藏已匯入的 {importedCount} 張</label>}
+            </header>
+            {unknownPrize && <p className="invoice-hint invoice-pad">這一期沒有收到中獎資訊，請以發票存摺 App 顯示的為準。</p>}
+            {!visible.length && <p className="invoice-empty">{rows.length ? "這一期的發票都已匯入。" : "這一期沒有發票。剛消費的發票可能要過幾天才會出現。"}</p>}
+            {visible.map(({ invoice, imported, similar: matches }) => {
+              const draft = drafts[invoice.number];
+              const usable = canImport(invoice);
+              return <article key={invoice.number} className={draft ? "selected" : ""}>
+                <label className="invoice-row">
+                  <input type="checkbox" checked={!!draft || !!imported} disabled={!!imported || !usable || saving}
+                    onChange={event => toggle(invoice, event.target.checked)} />
+                  <span className="invoice-main">
+                    <strong>{invoice.seller || "未提供店家"}</strong>
+                    <small>{invoice.date.slice(5).replace("-", "/")}・{invoice.number}{invoice.items.length > 0 && `・${contentFor(invoice)}`}</small>
+                    <span className="invoice-badges">
+                      {imported && <em className="done">已匯入</em>}
+                      {invoice.prize.won && <em className="won">中獎{invoice.prize.amount ? ` ${money(invoice.prize.amount)}` : ""}</em>}
+                      {matches.length > 0 && <em className="similar">可能已記過：{matches.slice(0, 2).map(entry =>
+                        `${entry.entry_date.slice(5).replace("-", "/")} ${entry.merchant || entry.consumption_content || "未填店家"}`).join("、")}{matches.length > 2 ? ` 等 ${matches.length} 筆` : ""}</em>}
+                      {!usable && <em>{invoice.amount > 0 ? "外幣發票，請手動記帳" : "金額為 0，不需記帳"}</em>}
+                    </span>
+                  </span>
+                  <b>{invoice.currency === "TWD" || invoice.currency === "NTD" ? money(invoice.amount) : `${invoice.currency} ${invoice.amount.toLocaleString()}`}</b>
+                </label>
+                {draft && !imported && <DraftFields draft={draft} amount={invoice.amount} options={options} disabled={saving}
+                  onChange={next => setDrafts(current => ({ ...current, [invoice.number]: next }))} />}
+                {errors[invoice.number] && <p role="alert" className="invoice-error">{errors[invoice.number]}</p>}
+              </article>;
+            })}
+          </section>
+
+          {chosen.length > 0 && <div className="invoice-submit">
+            <span>已選 <strong>{chosen.length}</strong> 筆，共 <strong>{money(total)}</strong></span>
+            <button type="button" className="btn bg-sky-600 text-white" disabled={saving} onClick={review}>確認記帳</button>
+          </div>}
+          {importedCount > 0 && !chosen.length && <p className="invoice-hint">已匯入的帳目可在<Link href="/ledger">記帳</Link>頁修改。在那裡刪除後，發票可以重新匯入。</p>}
+        </>}
+
+        <datalist id="invoice-merchants">{options.merchants.map(name => <option key={name} value={name} />)}</datalist>
+        <ConfirmActionDialog open={confirming} onOpenChange={setConfirming} busy={saving} confirmLabel="寫入記帳" onConfirm={save}
+          title={`新增 ${chosen.length} 筆記帳，共 ${money(total)}？`}
+          description={[
+            `拆帳 ${chosen.filter(row => drafts[row.invoice.number].splits.length).length} 筆。`,
+            uncategorized && `有 ${uncategorized} 筆還沒選小分類。`,
+            similar && `有 ${similar} 筆可能已經記過，請確認不是重複。`,
+          ].filter(Boolean).join("\n")} />
+      </div>
+    </main>
+  );
+}
