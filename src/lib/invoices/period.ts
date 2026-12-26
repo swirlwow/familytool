@@ -33,6 +33,11 @@ export function periodRange(period: string) {
   };
 }
 
+/** Winning numbers are drawn on the 25th of the month after the period ends. */
+export function isDrawn(period: string, today: string) {
+  return today > shiftDate(periodRange(period).to, 25);
+}
+
 export function periodLabel(period: string) {
   const month = Number(period.slice(3));
   return `${Number(period.slice(0, 3)) + 1911} 年 ${month - 1}–${month} 月`;

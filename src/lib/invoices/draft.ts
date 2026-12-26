@@ -23,7 +23,7 @@ export type Draft = {
 /** Stored as the ledger request key, so the database itself refuses to record one invoice twice. */
 export const importKey = (period: string, number: string) => `invoice:${period}:${number}`;
 
-export const canImport = (invoice: Invoice) => invoice.amount > 0 && ["TWD", "NTD"].includes(invoice.currency);
+export const canImport = (invoice: Invoice) => !invoice.conflict && invoice.amount > 0 && ["TWD", "NTD"].includes(invoice.currency);
 
 /** Card purchases are often entered a day or two late, so look three days either way. */
 export function findRecorded(period: string, invoice: Invoice, entries: RecordedEntry[]) {

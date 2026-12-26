@@ -3,10 +3,11 @@ import { InvoiceFormatError, parseInvoicePage, type Invoice } from "./parse";
 
 const ENDPOINT = "https://mdata-mcp.invos.com.tw/invoice/mcp";
 const PROTOCOL = "2025-06-18";
-const MAX_PAGES = 40;
+const MAX_PAGES = 200;
+const PARALLEL = 4;
 
 export type InvoiceErrorCode =
-  | "NOT_CONFIGURED" | "KEY_REJECTED" | "RATE_LIMITED" | "UNAVAILABLE" | "TOOL_FAILED" | "FORMAT" | "INCOMPLETE";
+  | "NOT_CONFIGURED" | "KEY_REJECTED" | "RATE_LIMITED" | "UNAVAILABLE" | "TOOL_FAILED" | "FORMAT" | "TOO_MANY";
 
 export class InvoiceServiceError extends Error {
   constructor(public readonly code: InvoiceErrorCode, public readonly fields: string[] = []) {
@@ -46,11 +47,34 @@ function toolPayload(result: Record<string, unknown>): unknown {
   }
 }
 
+export type InvoiceResult = {
+  invoices: Invoice[];
+  notes: string[];
+  /** How many invoices the service says the period has, against how many rows it really sent. */
+  expected: number | null;
+  received: number;
+  /** Rows folded into another one because they carry the same invoice number. */
+  repeated: number;
+};
+
+/** One invoice can be listed twice, for example under two carriers. It must be recorded only once. */
+export function mergeRows(rows: Invoice[]) {
+  const byNumber = new Map<string, Invoice>();
+  for (const invoice of rows) {
+    const other = byNumber.get(invoice.number);
+    if (!other) byNumber.set(invoice.number, invoice);
+    else if (other.amount !== invoice.amount || other.date !== invoice.date || other.currency !== invoice.currency) byNumber.set(invoice.number, { ...other, conflict: true });
+    else if (invoice.prize.won && !other.prize.won) byNumber.set(invoice.number, { ...other, prize: invoice.prize });
+  }
+  const invoices = [...byNumber.values()].sort((a, b) => b.date.localeCompare(a.date) || a.number.localeCompare(b.number));
+  return { invoices, repeated: rows.length - invoices.length };
+}
+
 /**
  * Reads every page of one invoice period. The key and the replies must never be logged:
  * the key opens the owner's purchase history, and the replies are that history.
  */
-export async function fetchInvoices(period: string): Promise<{ invoices: Invoice[]; notes: string[] }> {
+export async function fetchInvoices(period: string): Promise<InvoiceResult> {
   const token = process.env.INVOS_MCP_TOKEN?.trim();
   if (!token) throw new InvoiceServiceError("NOT_CONFIGURED");
   const signal = AbortSignal.timeout(50_000);
@@ -99,10 +123,10 @@ export async function fetchInvoices(period: string): Promise<{ invoices: Invoice
   version = typeof hello.protocolVersion === "string" ? hello.protocolVersion : PROTOCOL;
   await post({ method: "notifications/initialized" });
 
-  const found = new Map<string, Invoice>();
+  const rows = new Map<string, Invoice>();
   const notes = new Set<string>();
-  let pages = 1, expected: number | null = null;
-  for (let page = 1; page <= pages; page++) {
+  let expected: number | null = null, received = 0;
+  async function readPage(page: number) {
     const result = await call("tools/call", { name: "list_invoices", arguments: { period, page } });
     if (result.isError) throw new InvoiceServiceError("TOOL_FAILED");
     let parsed;
@@ -112,14 +136,24 @@ export async function fetchInvoices(period: string): Promise<{ invoices: Invoice
       if (error instanceof InvoiceFormatError) throw new InvoiceServiceError("FORMAT", error.fields);
       throw error;
     }
-    pages = parsed.totalPages;
+    if (parsed.totalPages > MAX_PAGES) throw new InvoiceServiceError("TOO_MANY");
     expected = parsed.totalCount;
-    if (pages > MAX_PAGES) throw new InvoiceServiceError("INCOMPLETE");
+    received += parsed.invoices.length;
     parsed.notes.forEach(note => notes.add(note));
-    for (const invoice of parsed.invoices) found.set(invoice.number, invoice);
+    parsed.invoices.forEach((invoice, index) => rows.set(parsed.rowIds[index], invoice));
+    return parsed.totalPages;
   }
-  // A short list would silently hide purchases, so refuse it instead of showing part of the period.
-  if (expected !== null && found.size < expected) throw new InvoiceServiceError("INCOMPLETE");
-  const invoices = [...found.values()].sort((a, b) => b.date.localeCompare(a.date) || a.number.localeCompare(b.number));
-  return { invoices, notes: [...notes] };
+  async function readAll() {
+    received = 0;
+    const pages = await readPage(1);
+    for (let page = 2; page <= pages; page += PARALLEL) {
+      await Promise.all(Array.from({ length: Math.min(PARALLEL, pages - page + 1) }, (_, index) => readPage(page + index)));
+    }
+  }
+  await readAll();
+  // Rows that repeat across pages mean that others were skipped: the order moved while reading.
+  if (expected !== null && rows.size < expected && received > rows.size) await readAll();
+
+  const { invoices, repeated } = mergeRows([...rows.values()]);
+  return { invoices, notes: [...notes], expected, received: rows.size, repeated };
 }

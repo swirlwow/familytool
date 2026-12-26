@@ -7,11 +7,13 @@ export type Invoice = {
   seller: string;
   sellerCategory: string;
   items: InvoiceItem[];
+  /** Set when one invoice number arrived with different dates or amounts, so neither can be trusted. */
+  conflict?: boolean;
   /** won: null means that the service sent nothing we can read as a draw result. */
   prize: { won: boolean | null; amount: number | null; status: string };
 };
 /** notes describe parts of the reply that could not be read, by field name and draw status only. */
-export type InvoicePage = { invoices: Invoice[]; totalPages: number; totalCount: number | null; notes: string[] };
+export type InvoicePage = { invoices: Invoice[]; totalPages: number; totalCount: number | null; notes: string[]; rowIds: string[] };
 
 type Row = Record<string, unknown>;
 
@@ -139,7 +141,7 @@ function gaps(row: Row, invoice: Invoice): string[] {
   const price = number(row.price), local = number(row.local_price);
   if (canCompare(invoice.currency) && price !== null && local !== null && price !== local) notes.push("price 與 local_price 的金額不同，目前採用 price");
   const status = pick(row, ["winningstatus"]);
-  if (invoice.prize.won === null && ["string", "number"].includes(typeof status) && !/未|待/.test(String(status))) notes.push(`中獎狀態代碼：${String(status).slice(0, 30)}`);
+  if (invoice.prize.won === null && ["string", "number"].includes(typeof status) && !/未|待|^unchecked$/i.test(String(status))) notes.push(`中獎狀態代碼：${String(status).slice(0, 30)}`);
   return notes;
 }
 const canCompare = (currency: string) => currency === "TWD" || currency === "NTD";
@@ -177,5 +179,6 @@ export function parseInvoicePage(payload: unknown): InvoicePage {
   if (!paging || (!rows && paging.count !== 0)) throw new InvoiceFormatError(isRow(payload) ? Object.keys(payload) : []);
   const invoices = (rows ?? []).map(parseInvoice);
   const notes = [...new Set(invoices.flatMap((invoice, index) => gaps(rows![index], invoice)))];
-  return { invoices, totalPages: Math.max(1, paging.pages), totalCount: paging.count, notes };
+  return { invoices, totalPages: Math.max(1, paging.pages), totalCount: paging.count, notes,
+    rowIds: invoices.map((invoice, index) => String(rows![index].id ?? invoice.number)) };
 }

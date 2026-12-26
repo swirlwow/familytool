@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { fetchInvoices, readRpc } from "@/lib/invoices/client";
+import { fetchInvoices, mergeRows, readRpc } from "@/lib/invoices/client";
 import { canImport, contentFor, evenSplit, findRecorded, importKey, merchantFor, type RecordedEntry } from "@/lib/invoices/draft";
 import { invoiceDate, parseInvoicePage } from "@/lib/invoices/parse";
-import { isPeriod, periodLabel, periodOf, periodRange, recentPeriods, taiwanToday } from "@/lib/invoices/period";
+import { isDrawn, isPeriod, periodLabel, periodOf, periodRange, recentPeriods, taiwanToday } from "@/lib/invoices/period";
 
 const raw = (number: string, extra: Record<string, unknown> = {}) => ({
   invoice_number: number, issued_at: "2026-12-20T09:15:00", amount: 120, currency: "TWD",
@@ -22,6 +22,8 @@ describe("invoice periods", () => {
     expect(periodRange("11602")).toEqual({ from: "2027-01-01", to: "2027-02-28" });
     expect(periodLabel("11512")).toBe("2026 年 11–12 月");
     expect(isPeriod("11505")).toBe(false);
+    expect(isDrawn("11508", "2026-09-25")).toBe(false);
+    expect(isDrawn("11508", "2026-09-26")).toBe(true);
   });
   it("takes today from Taiwan, not from the server clock", () => {
     expect(taiwanToday(new Date("2026-12-31T17:00:00Z"))).toBe("2027-01-01");
@@ -108,9 +110,30 @@ describe("MCP connection", () => {
     expect(calls.map(call => call.body.method)).toEqual(["initialize", "notifications/initialized", "tools/call", "tools/call"]);
     expect(calls[3].headers).toMatchObject({ "Mcp-Session-Id": "s1", Authorization: "Bearer inv_test" });
   });
-  it("refuses a period that came back short", async () => {
+  it("returns a short period together with both counts, so the page can warn", async () => {
     pages = [page([raw("AB00000001")], { current_page: 1, total_pages: 1, total_count: 3 })];
-    await expect(fetchInvoices("11512")).rejects.toMatchObject({ code: "INCOMPLETE" });
+    expect(await fetchInvoices("11512")).toMatchObject({ expected: 3, received: 1, repeated: 0 });
+    expect(calls.filter(call => call.body.method === "tools/call")).toHaveLength(1);
+  });
+  it("folds one invoice listed twice instead of calling the period incomplete", async () => {
+    pages = [page([raw("AB00000001", { id: 1 }), raw("AB00000001", { id: 2 }), raw("AB00000002", { id: 3 })])];
+    const result = await fetchInvoices("11512");
+    expect(result).toMatchObject({ expected: 3, received: 3, repeated: 1 });
+    expect(result.invoices).toHaveLength(2);
+  });
+  it("reads again when a row repeats across pages, then reads more than 40 pages in full", async () => {
+    const paging = (current_page: number, total_pages: number) => ({ current_page, total_pages, total_count: total_pages });
+    pages = [page([raw("AB00000001", { id: 1 })], paging(1, 2)), page([raw("AB00000001", { id: 1 })], paging(2, 2))];
+    await fetchInvoices("11512");
+    expect(calls.filter(call => call.body.method === "tools/call")).toHaveLength(4);
+    pages = Array.from({ length: 60 }, (_, index) => page([raw(`AB${String(index).padStart(8, "0")}`, { id: index })], paging(index + 1, 60)));
+    expect((await fetchInvoices("11512")).invoices).toHaveLength(60);
+  });
+  it("blocks an invoice number that arrives with two amounts", () => {
+    const [a] = parseInvoicePage(page([raw("AB00000001")])).invoices;
+    const { invoices } = mergeRows([a, { ...a, amount: 5 }]);
+    expect(invoices).toHaveLength(1);
+    expect(canImport(invoices[0])).toBe(false);
   });
   it("reports a missing key without connecting, and a rejected key", async () => {
     vi.stubEnv("INVOS_MCP_TOKEN", "");

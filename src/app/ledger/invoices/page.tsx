@@ -14,11 +14,12 @@ import { WORKSPACE_ID } from "@/lib/appConfig";
 import { getErrorMessage } from "@/lib/client/feedback";
 import { canImport, contentFor, evenSplit, findRecorded, importKey, merchantFor, type Draft, type RecordedEntry } from "@/lib/invoices/draft";
 import type { Invoice } from "@/lib/invoices/parse";
-import { periodLabel, recentPeriods, taiwanToday } from "@/lib/invoices/period";
+import { isDrawn, periodLabel, recentPeriods, taiwanToday } from "@/lib/invoices/period";
 import { validateSplits } from "@/lib/ledger/splits";
 import { DraftFields, PaymentFields, type Options } from "./DraftFields";
 import "./invoices.css";
 
+type Summary = { notes: string[]; expected: number | null; received: number; repeated: number };
 type Failure = { message: string; code?: string; fields?: string[] };
 const noSubscription = () => () => {};
 const money = (value: number) => `$${value.toLocaleString()}`;
@@ -29,7 +30,7 @@ class LoadFailure extends Error {
   constructor(public readonly detail: Failure) { super(detail.message); }
 }
 
-async function load<T>(url: string, fallback: string): Promise<{ data: T; notes?: string[] }> {
+async function load<T>(url: string, fallback: string): Promise<{ data: T } & Partial<Summary>> {
   const response = await fetch(url, { cache: "no-store" });
   const json = await response.json().catch(() => ({}));
   if (!response.ok || !Array.isArray(json.data)) {
@@ -45,7 +46,7 @@ export default function InvoiceImportPage() {
   const periods = useMemo(() => (today ? recentPeriods(today) : []), [today]);
   const [picked, setPeriod] = useState("");
   const period = picked || periods[0] || "";
-  const [result, setResult] = useState<{ period: string; invoices: Invoice[]; notes: string[] } | null>(null);
+  const [result, setResult] = useState<{ period: string; invoices: Invoice[] } & Summary | null>(null);
   const [recorded, setRecorded] = useState<RecordedEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -70,6 +71,8 @@ export default function InvoiceImportPage() {
   const chosen = rows.filter(row => drafts[row.invoice.number] && !row.imported);
   const total = chosen.reduce((sum, row) => sum + row.invoice.amount, 0);
   const wins = rows.filter(row => row.invoice.prize.won);
+  const unchecked = rows.filter(row => row.invoice.prize.status.toLowerCase() === "unchecked").length;
+  const short = result?.expected ? result.expected - result.received : 0;
   const unknownPrize = rows.length > 0 && rows.every(row => row.invoice.prize.won === null && !row.invoice.prize.status);
 
   async function read() {
@@ -82,7 +85,7 @@ export default function InvoiceImportPage() {
       ]);
       if (id !== request.current) return;
       setRecorded(entries);
-      setResult({ period, invoices: reply.data, notes: reply.notes ?? [] });
+      setResult({ period, invoices: reply.data, notes: reply.notes ?? [], expected: reply.expected ?? null, received: reply.received ?? reply.data.length, repeated: reply.repeated ?? 0 });
     } catch (error) {
       if (id === request.current) setFailure(error instanceof LoadFailure ? error.detail : { message: "發票讀取失敗，請檢查連線" });
     } finally {
@@ -227,6 +230,9 @@ export default function InvoiceImportPage() {
               {importedCount > 0 && <label className="invoice-check"><input type="checkbox" checked={hideDone} onChange={event => setHideDone(event.target.checked)} />隱藏已匯入的 {importedCount} 張</label>}
             </header>
             {unknownPrize && <p className="invoice-hint invoice-pad">這一期沒有收到中獎資訊，請以發票存摺 App 顯示的為準。</p>}
+            {short > 0 && <p role="alert" className="invoice-short">發票存摺顯示這一期有 {result.expected} 張，實際只收到 {result.received} 張，少了 {short} 張。下面的發票可以正常匯入，缺少的請對照 App 確認。</p>}
+            {result.repeated > 0 && <p className="invoice-hint invoice-pad">有 {result.repeated} 筆和其他發票號碼相同，已合併顯示。</p>}
+            {unchecked > 0 && <p className="invoice-hint invoice-pad">{isDrawn(result.period, today) ? `有 ${unchecked} 張在發票存摺還沒對獎，這裡看不出是否中獎，請到 App 對獎。` : "這一期還沒開獎。"}</p>}
             {result.notes.length > 0 && <p className="invoice-hint invoice-pad">部分內容還無法辨識（不含消費資料）：{result.notes.join("；")}</p>}
             {!visible.length && <p className="invoice-empty">{rows.length ? "這一期的發票都已匯入。" : "這一期沒有發票。剛消費的發票可能要過幾天才會出現。"}</p>}
             {visible.map(({ invoice, imported, similar: matches }) => {
@@ -244,11 +250,12 @@ export default function InvoiceImportPage() {
                       {invoice.prize.won && <em className="won">中獎{invoice.prize.amount ? ` ${money(invoice.prize.amount)}` : ""}</em>}
                       {matches.length > 0 && <em className="similar">可能已記過：{matches.slice(0, 2).map(entry =>
                         `${entry.entry_date.slice(5).replace("-", "/")} ${entry.merchant || entry.consumption_content || "未填店家"}`).join("、")}{matches.length > 2 ? ` 等 ${matches.length} 筆` : ""}</em>}
-                      {!usable && <em>{invoice.amount > 0 ? "外幣發票，請手動記帳" : "金額為 0，不需記帳"}</em>}
+                      {!usable && <em>{invoice.conflict ? "同一號碼有不同日期或金額，請核對後手動記帳" : invoice.amount > 0 ? "外幣發票，請手動記帳" : "金額為 0，不需記帳"}</em>}
                     </span>
                   </span>
                   <b>{invoice.currency === "TWD" || invoice.currency === "NTD" ? money(invoice.amount) : `${invoice.currency} ${invoice.amount.toLocaleString()}`}</b>
                 </label>
+                {draft && !imported && matches.length > 0 && <p className="invoice-duplicate">匯入會另外新增一筆，不會更新原本的帳目。已經記過的話，請取消勾選。</p>}
                 {draft && !imported && <DraftFields draft={draft} amount={invoice.amount} options={options} disabled={saving}
                   onChange={next => setDrafts(current => ({ ...current, [invoice.number]: next }))} />}
                 {errors[invoice.number] && <p role="alert" className="invoice-error">{errors[invoice.number]}</p>}
@@ -269,7 +276,7 @@ export default function InvoiceImportPage() {
           description={[
             `拆帳 ${chosen.filter(row => drafts[row.invoice.number].splits.length).length} 筆。`,
             uncategorized && `有 ${uncategorized} 筆還沒選小分類。`,
-            similar && `有 ${similar} 筆可能已經記過，請確認不是重複。`,
+            similar && `有 ${similar} 筆可能已經記過。匯入會另外新增，不會更新原本的帳目。`,
           ].filter(Boolean).join("\n")} />
       </div>
     </main>

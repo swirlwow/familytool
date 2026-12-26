@@ -14,7 +14,7 @@ const messages: Record<InvoiceErrorCode, string> = {
   UNAVAILABLE: "目前連不上發票存摺，請稍後再試。",
   TOOL_FAILED: "發票存摺無法查詢這一期，請稍後再試或改選其他期別。",
   FORMAT: "發票存摺回傳的格式和預期不同，沒有匯入任何資料。",
-  INCOMPLETE: "這一期的發票沒有完整取得，為避免漏記，請重新讀取。",
+  TOO_MANY: "這一期的發票太多，超過一次能讀取的上限。",
 };
 
 /** Read only. The key belongs to the configured workspace, so no other workspace may use it. */
@@ -25,8 +25,8 @@ export async function GET(request: Request) {
     if (workspace !== process.env.NEXT_PUBLIC_WORKSPACE_ID) return apiError("沒有此工作區的存取權限", { status: 403 });
     const period = params.get("period") || "";
     if (!isPeriod(period)) return apiError("發票期別不正確");
-    const { invoices, notes } = await fetchInvoices(period);
-    return NextResponse.json({ data: invoices, notes }, { headers: { "Cache-Control": "private, no-store" } });
+    const { invoices, ...summary } = await fetchInvoices(period);
+    return NextResponse.json({ data: invoices, ...summary }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof WorkspaceAccessError) return apiError(error.message, { status: error.status });
     if (error instanceof InvoiceServiceError) {
