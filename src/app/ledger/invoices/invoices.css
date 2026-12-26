@@ -25,6 +25,10 @@
 .invoice-import .invoice-wins { display:flex; gap:12px; background:#fff8e1; border-color:#eccf7c; color:#6b4a00; }
 .invoice-wins svg { flex:none; margin-top:2px; }
 .invoice-wins span { display:block; font-size:14px; overflow-wrap:anywhere; }
+.invoice-prize { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:10px 16px; font-size:13px; color:#576180; }
+.invoice-prize p { flex:1 1 220px; }
+.invoice-prize strong { color:#172554; }
+.invoice-prize a { color:#7047c6; font-weight:700; text-decoration:underline; }
 .invoice-list { overflow:hidden; }
 .invoice-list > header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 12px; padding:8px 16px; min-height:56px; border-bottom:1px solid #ddd6f0; }
 .family-content .invoice-list article { border:0; border-top:1px solid #ebe6f6 !important; border-radius:0; box-shadow:none; }
