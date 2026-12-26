@@ -55,13 +55,25 @@ describe("reading the service's reply", () => {
     expect(prize({ prize_status: "pending" }).won).toBeNull();
     expect(prize({}).won).toBeNull();
   });
+  it("reads the field names of a real reply and names what it cannot read, without values", () => {
+    const real = { id: 1, carrier: "x", currency: "TWD", invoice_datetime: "2026-12-20T09:15:00+08:00", invoice_number: "AB12345678",
+      is_donated: false, is_donatable: true, items: [{ title: "秘密品項", cost: 5 }], local_price: 120, memo: "", needs_display_time: true,
+      term: "11512", price: 120, random_code: "1234", seller: { label: "秘密店家" }, sync_status: "ok", type: "b2c", winning_amount: 0, winning_status: "code_7" };
+    const result = parseInvoicePage(page([real]));
+    expect(result.invoices[0]).toMatchObject({ number: "AB12345678", date: "2026-12-20", amount: 120, prize: { won: null } });
+    expect(result.notes).toEqual(["店家欄位：label", "品項欄位：title、cost", "中獎狀態代碼：code_7"]);
+    const differs = parseInvoicePage(page([{ ...real, local_price: 100 }]));
+    expect(differs.invoices[0].amount).toBe(120);
+    expect(differs.notes).toContain("price 與 local_price 的金額不同，目前採用 price");
+    expect(parseInvoicePage(page([{ ...real, winning_amount: 200, winning_status: "x" }])).invoices[0].prize).toMatchObject({ won: true, amount: 200 });
+  });
   it("refuses an unknown format with field names only, never values", () => {
     const odd = { invoice_number: "AB12345678", when: "2026-12-20", cost: 987 };
     try {
       parseInvoicePage(page([odd]));
       expect.unreachable();
     } catch (error) {
-      expect((error as { fields: string[] }).fields).toEqual(["invoice_number", "when", "cost"]);
+      expect((error as { fields: string[] }).fields).toEqual(["讀不到日期、金額", "invoice_number", "when", "cost"]);
       expect(JSON.stringify(error)).not.toContain("987");
     }
     expect(() => parseInvoicePage({ rows: [{ a: 1 }], paging: { total_pages: 1, total_count: 1 } })).toThrow();
@@ -92,7 +104,7 @@ describe("MCP connection", () => {
       page([raw("AB00000001")], { current_page: 1, total_pages: 2, total_count: 2 }),
       page([raw("AB00000002", { issued_at: "2026-12-21" })], { current_page: 2, total_pages: 2, total_count: 2 }),
     ];
-    expect((await fetchInvoices("11512")).map(item => item.number)).toEqual(["AB00000002", "AB00000001"]);
+    expect((await fetchInvoices("11512")).invoices.map(item => item.number)).toEqual(["AB00000002", "AB00000001"]);
     expect(calls.map(call => call.body.method)).toEqual(["initialize", "notifications/initialized", "tools/call", "tools/call"]);
     expect(calls[3].headers).toMatchObject({ "Mcp-Session-Id": "s1", Authorization: "Bearer inv_test" });
   });

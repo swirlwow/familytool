@@ -29,15 +29,15 @@ class LoadFailure extends Error {
   constructor(public readonly detail: Failure) { super(detail.message); }
 }
 
-async function load<T>(url: string, fallback: string): Promise<T> {
+async function load<T>(url: string, fallback: string): Promise<{ data: T; notes?: string[] }> {
   const response = await fetch(url, { cache: "no-store" });
   const json = await response.json().catch(() => ({}));
   if (!response.ok || !Array.isArray(json.data)) {
     throw new LoadFailure({ message: getErrorMessage(json, fallback), code: json.code, fields: json.fields });
   }
-  return json.data;
+  return json;
 }
-const loadRecorded = (period: string) => load<RecordedEntry[]>(`/api/invoices/recorded?${query(period)}`, "記帳資料讀取失敗，請重試");
+const loadRecorded = async (period: string) => (await load<RecordedEntry[]>(`/api/invoices/recorded?${query(period)}`, "記帳資料讀取失敗，請重試")).data;
 
 export default function InvoiceImportPage() {
   // The page is prerendered, so today must come from the device: the build day would go stale.
@@ -45,7 +45,7 @@ export default function InvoiceImportPage() {
   const periods = useMemo(() => (today ? recentPeriods(today) : []), [today]);
   const [picked, setPeriod] = useState("");
   const period = picked || periods[0] || "";
-  const [result, setResult] = useState<{ period: string; invoices: Invoice[] } | null>(null);
+  const [result, setResult] = useState<{ period: string; invoices: Invoice[]; notes: string[] } | null>(null);
   const [recorded, setRecorded] = useState<RecordedEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -77,12 +77,12 @@ export default function InvoiceImportPage() {
     setLoading(true); setFailure(null); setResult(null); setDrafts({}); setErrors({});
     try {
       // Both are needed: without the ledger there is no way to warn about purchases already recorded.
-      const [invoices, entries] = await Promise.all([
+      const [reply, entries] = await Promise.all([
         load<Invoice[]>(`/api/invoices?${query(period)}`, "發票讀取失敗，請重試"), loadRecorded(period),
       ]);
       if (id !== request.current) return;
       setRecorded(entries);
-      setResult({ period, invoices });
+      setResult({ period, invoices: reply.data, notes: reply.notes ?? [] });
     } catch (error) {
       if (id === request.current) setFailure(error instanceof LoadFailure ? error.detail : { message: "發票讀取失敗，請檢查連線" });
     } finally {
@@ -227,6 +227,7 @@ export default function InvoiceImportPage() {
               {importedCount > 0 && <label className="invoice-check"><input type="checkbox" checked={hideDone} onChange={event => setHideDone(event.target.checked)} />隱藏已匯入的 {importedCount} 張</label>}
             </header>
             {unknownPrize && <p className="invoice-hint invoice-pad">這一期沒有收到中獎資訊，請以發票存摺 App 顯示的為準。</p>}
+            {result.notes.length > 0 && <p className="invoice-hint invoice-pad">部分內容還無法辨識（不含消費資料）：{result.notes.join("；")}</p>}
             {!visible.length && <p className="invoice-empty">{rows.length ? "這一期的發票都已匯入。" : "這一期沒有發票。剛消費的發票可能要過幾天才會出現。"}</p>}
             {visible.map(({ invoice, imported, similar: matches }) => {
               const draft = drafts[invoice.number];

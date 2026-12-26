@@ -10,7 +10,8 @@ export type Invoice = {
   /** won: null means that the service sent nothing we can read as a draw result. */
   prize: { won: boolean | null; amount: number | null; status: string };
 };
-export type InvoicePage = { invoices: Invoice[]; totalPages: number; totalCount: number | null };
+/** notes describe parts of the reply that could not be read, by field name and draw status only. */
+export type InvoicePage = { invoices: Invoice[]; totalPages: number; totalCount: number | null; notes: string[] };
 
 type Row = Record<string, unknown>;
 
@@ -27,10 +28,12 @@ const plain = (key: string) => key.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]
 const invoiceNumber = (value: unknown) =>
   typeof value === "string" && /^[A-Z]{2}[-\s]?\d{8}$/.test(value.trim()) ? value.trim().replace(/[-\s]/g, "") : "";
 
-// The service documents which facts it returns but not the JSON keys, so accept the likely spellings.
+// The service documents which facts it returns but not the JSON keys. A real reply uses invoice_number,
+// invoice_datetime, price, local_price, currency, seller, items, winning_status and winning_amount.
+// The keys inside seller and items are not confirmed yet, so likely spellings stay accepted.
 const names = {
   date: ["issuedat", "invoicedate", "issuedate", "invoicetime", "issuetime", "invoicedatetime", "datetime", "date", "開立時間", "開立日期"],
-  amount: ["amount", "totalamount", "invoiceamount", "total", "totalprice", "金額", "總金額"],
+  amount: ["price", "amount", "totalamount", "invoiceamount", "total", "totalprice", "localprice", "金額", "總金額"],
   currency: ["currency", "currencycode", "幣別"],
   seller: ["seller", "store", "merchant", "shop", "vendor", "賣方"],
   sellerName: ["storename", "shopname", "sellername", "merchantname", "name", "店名"],
@@ -38,7 +41,7 @@ const names = {
   items: ["items", "details", "products", "lineitems", "invoiceitems", "品項"],
   itemName: ["name", "description", "itemname", "productname", "名稱"],
   itemQuantity: ["quantity", "qty", "數量"],
-  itemAmount: ["subtotal", "amount", "total", "totalprice", "小計"],
+  itemAmount: ["subtotal", "amount", "total", "totalprice", "price", "小計"],
   pages: ["totalpages", "pagecount"],
   count: ["totalcount", "total", "count"],
 };
@@ -103,10 +106,13 @@ function prizeOf(row: Row): Invoice["prize"] {
 }
 
 function parseInvoice(row: Row): Invoice {
-  const id = Object.values(row).map(invoiceNumber).find(Boolean) ?? "";
+  const id = invoiceNumber(row.invoice_number) || (Object.values(row).map(invoiceNumber).find(Boolean) ?? "");
   const date = invoiceDate(pick(row, names.date));
   const amount = number(pick(row, names.amount));
-  if (!id || !date || amount === null) throw new InvoiceFormatError(Object.keys(row));
+  if (!id || !date || amount === null) {
+    const missing = [!id && "發票號碼", !date && "日期", amount === null && "金額"].filter(Boolean);
+    throw new InvoiceFormatError([`讀不到${missing.join("、")}`, ...Object.keys(row)]);
+  }
   const sellerValue = pick(row, names.seller);
   const seller = isRow(sellerValue) ? sellerValue : null;
   const items = pick(row, names.items);
@@ -123,6 +129,20 @@ function parseInvoice(row: Row): Invoice {
     prize: prizeOf(row),
   };
 }
+
+/** Reports readable gaps without including any purchase data. */
+function gaps(row: Row, invoice: Invoice): string[] {
+  const notes: string[] = [];
+  const seller = pick(row, names.seller), items = pick(row, names.items);
+  if (!invoice.seller) notes.push(isRow(seller) ? `店家欄位：${Object.keys(seller).join("、")}` : "店家沒有資料");
+  if (Array.isArray(items) && items.length && !invoice.items.length) notes.push(isRow(items[0]) ? `品項欄位：${Object.keys(items[0]).join("、")}` : "品項格式不同");
+  const price = number(row.price), local = number(row.local_price);
+  if (canCompare(invoice.currency) && price !== null && local !== null && price !== local) notes.push("price 與 local_price 的金額不同，目前採用 price");
+  const status = pick(row, ["winningstatus"]);
+  if (invoice.prize.won === null && ["string", "number"].includes(typeof status) && !/未|待/.test(String(status))) notes.push(`中獎狀態代碼：${String(status).slice(0, 30)}`);
+  return notes;
+}
+const canCompare = (currency: string) => currency === "TWD" || currency === "NTD";
 
 /** Finds the invoice list wherever the service nests it. */
 function findList(value: unknown, depth = 0): Row[] | null {
@@ -155,5 +175,7 @@ export function parseInvoicePage(payload: unknown): InvoicePage {
   const rows = findList(payload);
   // No recognisable list is only "no invoices" when the service itself says that the count is zero.
   if (!paging || (!rows && paging.count !== 0)) throw new InvoiceFormatError(isRow(payload) ? Object.keys(payload) : []);
-  return { invoices: (rows ?? []).map(parseInvoice), totalPages: Math.max(1, paging.pages), totalCount: paging.count };
+  const invoices = (rows ?? []).map(parseInvoice);
+  const notes = [...new Set(invoices.flatMap((invoice, index) => gaps(rows![index], invoice)))];
+  return { invoices, totalPages: Math.max(1, paging.pages), totalCount: paging.count, notes };
 }

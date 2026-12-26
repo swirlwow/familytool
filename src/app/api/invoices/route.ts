@@ -25,8 +25,8 @@ export async function GET(request: Request) {
     if (workspace !== process.env.NEXT_PUBLIC_WORKSPACE_ID) return apiError("沒有此工作區的存取權限", { status: 403 });
     const period = params.get("period") || "";
     if (!isPeriod(period)) return apiError("發票期別不正確");
-    const data = await fetchInvoices(period);
-    return NextResponse.json({ data }, { headers: { "Cache-Control": "private, no-store" } });
+    const { invoices, notes } = await fetchInvoices(period);
+    return NextResponse.json({ data: invoices, notes }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof WorkspaceAccessError) return apiError(error.message, { status: error.status });
     if (error instanceof InvoiceServiceError) {

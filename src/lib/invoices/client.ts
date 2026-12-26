@@ -50,7 +50,7 @@ function toolPayload(result: Record<string, unknown>): unknown {
  * Reads every page of one invoice period. The key and the replies must never be logged:
  * the key opens the owner's purchase history, and the replies are that history.
  */
-export async function fetchInvoices(period: string): Promise<Invoice[]> {
+export async function fetchInvoices(period: string): Promise<{ invoices: Invoice[]; notes: string[] }> {
   const token = process.env.INVOS_MCP_TOKEN?.trim();
   if (!token) throw new InvoiceServiceError("NOT_CONFIGURED");
   const signal = AbortSignal.timeout(50_000);
@@ -100,6 +100,7 @@ export async function fetchInvoices(period: string): Promise<Invoice[]> {
   await post({ method: "notifications/initialized" });
 
   const found = new Map<string, Invoice>();
+  const notes = new Set<string>();
   let pages = 1, expected: number | null = null;
   for (let page = 1; page <= pages; page++) {
     const result = await call("tools/call", { name: "list_invoices", arguments: { period, page } });
@@ -114,9 +115,11 @@ export async function fetchInvoices(period: string): Promise<Invoice[]> {
     pages = parsed.totalPages;
     expected = parsed.totalCount;
     if (pages > MAX_PAGES) throw new InvoiceServiceError("INCOMPLETE");
+    parsed.notes.forEach(note => notes.add(note));
     for (const invoice of parsed.invoices) found.set(invoice.number, invoice);
   }
   // A short list would silently hide purchases, so refuse it instead of showing part of the period.
   if (expected !== null && found.size < expected) throw new InvoiceServiceError("INCOMPLETE");
-  return [...found.values()].sort((a, b) => b.date.localeCompare(a.date) || a.number.localeCompare(b.number));
+  const invoices = [...found.values()].sort((a, b) => b.date.localeCompare(a.date) || a.number.localeCompare(b.number));
+  return { invoices, notes: [...notes] };
 }
