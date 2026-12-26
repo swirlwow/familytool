@@ -186,7 +186,7 @@ Richart、Chill 2.0、CUBE、大戶等依個別期限管理，查詢頁自動檢
 
 ## 發票匯入（2026-12-26）
 
-- /ledger/invoices 由伺服器以 MCP（streamable HTTP）讀取發票存摺，端點與工具見 mdata-group/invoice-mcp。只讀取，按下按鈕才查詢，沒有排程。
+- /ledger/invoices 由伺服器以 MCP（streamable HTTP）讀取發票存摺，端點與工具見 mdata-group/invoice-mcp。只讀取，沒有排程。開啟頁面或切回本期時自動查詢本期，其他期別按「讀取發票」才查詢。
 - 金鑰只放在伺服器環境變數 INVOS_MCP_TOKEN（範本 config/invoice-import.env.example），最長 180 天到期。不可加 NEXT_PUBLIC_ 前綴，不可寫入 log。一把金鑰只對應一個發票存摺帳號。
 - 寫入沿用 POST /api/ledger 及 validateSplits，拆帳與自動互抵規則和記帳頁相同。request_key 為 `invoice:期別:發票號碼`，由既有唯一索引防止同一張發票重複入帳；在記帳頁刪除後可重新匯入。
 - 「可能已記過」只是提醒：同金額且日期相差 3 天內的支出，不會自動略過。在同一頁並列核對，按「是同一筆」時由 PATCH /api/invoices/recorded 只把該筆既有帳目的 request_key 改成發票的鍵，不動金額、日期、拆帳或抵扣，之後就視為已處理；「取消對應」會清空該鍵。由發票匯入的帳目備註含發票號碼，不提供取消對應。

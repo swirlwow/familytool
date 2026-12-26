@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ChevronDown, Download, KeyRound, Trophy } from "lucide-react";
 import LedgerTabs from "@/components/LedgerTabs";
@@ -86,7 +86,7 @@ export default function InvoiceImportPage() {
   const short = result?.expected ? result.expected - result.received : 0;
   const unknownPrize = rows.length > 0 && rows.every(row => row.invoice.prize.won === null && !row.invoice.prize.status);
 
-  async function read() {
+  async function read(period: string) {
     const id = ++request.current;
     setLoading(true); setFailure(null); setResult(null); setDrafts({}); setErrors({}); setOpened({}); setDifferent({}); setOnlyMatches(false);
     try {
@@ -103,6 +103,16 @@ export default function InvoiceImportPage() {
       if (id === request.current) setLoading(false);
     }
   }
+
+  // The current period is what people open this page for, so load it without a click. Older ones wait for the button.
+  const current = periods[0];
+  const started = useRef(false);
+  const readCurrent = useEffectEvent(() => {
+    if (!current || started.current) return;
+    started.current = true;
+    void read(current);
+  });
+  useEffect(() => { readCurrent(); }, [current]);
 
   function withShared(draft: Draft, amount: number): Draft {
     const split = shared.splits[0];
@@ -214,16 +224,19 @@ export default function InvoiceImportPage() {
 
         <section className="invoice-toolbar" aria-label="讀取發票">
           <label>發票期別
-            <select className="select select-bordered" value={period} disabled={loading || saving} onChange={event => {
+            <select className="select select-bordered" value={period} disabled={saving} onChange={event => {
+              request.current += 1; // Ignore a reply that is still on its way for the period being left.
+              setLoading(false);
               setPeriod(event.target.value); setResult(null); setFailure(null); setDrafts({}); setErrors({});
+              if (event.target.value === current) void read(current);
             }}>
               {periods.map((item, index) => <option key={item} value={item}>{periodLabel(item)}{index === 0 ? "（本期）" : ""}</option>)}
             </select>
           </label>
-          <button type="button" className="btn bg-sky-600 text-white" disabled={!period || loading || saving || master.loading} onClick={() => void read()}>
-            <Download className={`h-4 w-4 ${loading ? "animate-pulse" : ""}`} aria-hidden="true" />{loading ? "讀取中…" : "讀取發票"}
+          <button type="button" className="btn bg-sky-600 text-white" disabled={!period || loading || saving} onClick={() => void read(period)}>
+            <Download className={`h-4 w-4 ${loading ? "animate-pulse" : ""}`} aria-hidden="true" />{loading ? "讀取中…" : result ? "重新讀取" : "讀取發票"}
           </button>
-          <p>資料來自發票存摺，只會讀取。勾選並確認後才會記帳。</p>
+          <p>本期會自動讀取，其他期別請按「讀取發票」。勾選並確認後才會記帳。</p>
         </section>
 
         {master.error && <LoadErrorNotice title="分類與付款人讀取失敗" description={master.error} onRetry={() => void master.refresh()} />}
@@ -239,7 +252,7 @@ export default function InvoiceImportPage() {
             <p>金鑰能讀取你的消費紀錄，請不要貼到聊天或便條。最長 180 天會到期，到期後要換新的。</p>
           </section>
         ) : failure && <>
-          <LoadErrorNotice title="無法讀取發票" description={failure.message} busy={loading} onRetry={() => void read()} />
+          <LoadErrorNotice title="無法讀取發票" description={failure.message} busy={loading} onRetry={() => void read(period)} />
           {!!failure.fields?.length && <p className="invoice-hint">收到的欄位名稱（不含消費資料）：{failure.fields.join("、")}</p>}
         </>}
 
