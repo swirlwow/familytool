@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Download, KeyRound, Trophy } from "lucide-react";
+import { ChevronDown, Download, KeyRound, Trophy } from "lucide-react";
 import LedgerTabs from "@/components/LedgerTabs";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { LoadErrorNotice } from "@/components/ui/load-error-notice";
@@ -12,11 +12,12 @@ import { useMasterData } from "@/hooks/useMasterData";
 import { toast } from "@/hooks/use-toast";
 import { WORKSPACE_ID } from "@/lib/appConfig";
 import { getErrorMessage } from "@/lib/client/feedback";
-import { canImport, contentFor, evenSplit, findRecorded, importKey, merchantFor, type Draft, type RecordedEntry } from "@/lib/invoices/draft";
+import { canImport, contentFor, evenSplit, findRecorded, importKey, merchantFor, wasMatched, type Draft, type RecordedEntry } from "@/lib/invoices/draft";
 import type { Invoice } from "@/lib/invoices/parse";
 import { isDrawn, periodLabel, recentPeriods, taiwanToday } from "@/lib/invoices/period";
 import { validateSplits } from "@/lib/ledger/splits";
 import { DraftFields, PaymentFields, type Options } from "./DraftFields";
+import { MatchPanel } from "./MatchPanel";
 import "./invoices.css";
 
 type Summary = { notes: string[]; expected: number | null; received: number; repeated: number };
@@ -54,6 +55,10 @@ export default function InvoiceImportPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [shared, setShared] = useState<Pick<Draft, "pay_method" | "payer_id" | "splits">>({ pay_method: "", payer_id: "", splits: [] });
   const [hideDone, setHideDone] = useState(true);
+  const [onlyMatches, setOnlyMatches] = useState(false);
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
+  const [different, setDifferent] = useState<Record<string, boolean>>({});
+  const [matching, setMatching] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
   const request = useRef(0);
@@ -65,8 +70,14 @@ export default function InvoiceImportPage() {
     merchants: merchants.items.filter(item => item.is_active).map(item => item.name),
   }), [master.catsExpense, master.payMethods, master.payers, merchants.items]);
 
-  const rows = useMemo(() => (result?.invoices ?? []).map(invoice => ({ invoice, ...findRecorded(result!.period, invoice, recorded) })), [result, recorded]);
-  const visible = rows.filter(row => !hideDone || !row.imported);
+  const rows = useMemo(() => (result?.invoices ?? []).map(invoice => {
+    const match = findRecorded(result!.period, invoice, recorded);
+    return { invoice, ...match, similar: different[invoice.number] || !canImport(invoice) ? [] : match.similar };
+  }), [result, recorded, different]);
+  const undecided = rows.filter(row => row.similar.length).length;
+  // Once the last one is decided, fall back to the full list instead of showing an empty one.
+  const matchesOnly = onlyMatches && undecided > 0;
+  const visible = rows.filter(row => (!hideDone || !row.imported) && (!matchesOnly || row.similar.length));
   const importedCount = rows.filter(row => row.imported).length;
   const chosen = rows.filter(row => drafts[row.invoice.number] && !row.imported);
   const total = chosen.reduce((sum, row) => sum + row.invoice.amount, 0);
@@ -77,7 +88,7 @@ export default function InvoiceImportPage() {
 
   async function read() {
     const id = ++request.current;
-    setLoading(true); setFailure(null); setResult(null); setDrafts({}); setErrors({});
+    setLoading(true); setFailure(null); setResult(null); setDrafts({}); setErrors({}); setOpened({}); setDifferent({}); setOnlyMatches(false);
     try {
       // Both are needed: without the ledger there is no way to warn about purchases already recorded.
       const [reply, entries] = await Promise.all([
@@ -109,6 +120,34 @@ export default function InvoiceImportPage() {
       }, invoice.amount) } : rest;
     });
   }
+
+  async function match(invoice: Invoice, entry: RecordedEntry, matched: boolean) {
+    if (!result || matching) return;
+    setMatching(true);
+    try {
+      const response = await fetch("/api/invoices/recorded", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspace_id: WORKSPACE_ID, period: result.period, number: invoice.number, entry_id: entry.id, matched }),
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(getErrorMessage(json, "核對結果沒有儲存，請重試"));
+      setRecorded(current => current.map(item => item.id === entry.id
+        ? { ...item, request_key: matched ? importKey(result.period, invoice.number) : null } : item));
+      if (matched) { setDrafts(current => without(current, invoice.number)); setErrors(current => without(current, invoice.number)); }
+      toast({ title: matched ? "已標示為同一筆" : "已取消對應", description: "原本的帳目內容沒有更動。" });
+    } catch (error) {
+      toast({ variant: "destructive", title: "無法儲存核對結果", description: getErrorMessage(error, "請稍後再試") });
+    } finally {
+      setMatching(false);
+    }
+  }
+
+  const categoryName = (id: string | null) => {
+    const found = master.historicalCatsExpense.find(item => item.id === id);
+    return found ? [found.group_name?.trim(), found.name].filter(Boolean).join(" / ") : "";
+  };
+  const payerName = (id: string | null) => options.payers.find(item => item.id === id)?.name ?? (id ? "未知付款人" : "");
 
   function review() {
     const found: Record<string, string> = {};
@@ -227,35 +266,48 @@ export default function InvoiceImportPage() {
           <section className="invoice-list" aria-label="發票清單">
             <header>
               <h2>{periodLabel(result.period)}發票，共 {rows.length} 張</h2>
-              {importedCount > 0 && <label className="invoice-check"><input type="checkbox" checked={hideDone} onChange={event => setHideDone(event.target.checked)} />隱藏已匯入的 {importedCount} 張</label>}
+              <div className="invoice-filters">
+                {undecided > 0 && <label className="invoice-check"><input type="checkbox" checked={matchesOnly} onChange={event => setOnlyMatches(event.target.checked)} />只看可能已記過的 {undecided} 張</label>}
+                {importedCount > 0 && <label className="invoice-check"><input type="checkbox" checked={hideDone} onChange={event => setHideDone(event.target.checked)} />隱藏已處理的 {importedCount} 張</label>}
+              </div>
             </header>
             {unknownPrize && <p className="invoice-hint invoice-pad">這一期沒有收到中獎資訊，請以發票存摺 App 顯示的為準。</p>}
             {short > 0 && <p role="alert" className="invoice-short">發票存摺顯示這一期有 {result.expected} 張，實際只收到 {result.received} 張，少了 {short} 張。下面的發票可以正常匯入，缺少的請對照 App 確認。</p>}
             {result.repeated > 0 && <p className="invoice-hint invoice-pad">有 {result.repeated} 筆和其他發票號碼相同，已合併顯示。</p>}
             {unchecked > 0 && <p className="invoice-hint invoice-pad">{isDrawn(result.period, today) ? `有 ${unchecked} 張在發票存摺還沒對獎，這裡看不出是否中獎，請到 App 對獎。` : "這一期還沒開獎。"}</p>}
             {result.notes.length > 0 && <p className="invoice-hint invoice-pad">部分內容還無法辨識（不含消費資料）：{result.notes.join("；")}</p>}
-            {!visible.length && <p className="invoice-empty">{rows.length ? "這一期的發票都已匯入。" : "這一期沒有發票。剛消費的發票可能要過幾天才會出現。"}</p>}
+            {!visible.length && <p className="invoice-empty">{rows.length ? "這一期的發票都處理完了。" : "這一期沒有發票。剛消費的發票可能要過幾天才會出現。"}</p>}
             {visible.map(({ invoice, imported, similar: matches }) => {
               const draft = drafts[invoice.number];
+              const open = opened[invoice.number] ?? (matchesOnly || !!draft);
               const usable = canImport(invoice);
               return <article key={invoice.number} className={draft ? "selected" : ""}>
                 <label className="invoice-row">
-                  <input type="checkbox" checked={!!draft || !!imported} disabled={!!imported || !usable || saving}
+                  <input type="checkbox" checked={!!draft || !!imported} disabled={!!imported || !usable || saving || matching}
                     onChange={event => toggle(invoice, event.target.checked)} />
                   <span className="invoice-main">
                     <strong>{invoice.seller || "未提供店家"}</strong>
                     <small>{invoice.date.slice(5).replace("-", "/")}・{invoice.number}{invoice.items.length > 0 && `・${contentFor(invoice)}`}</small>
                     <span className="invoice-badges">
-                      {imported && <em className="done">已匯入</em>}
+                      {imported && <em className="done">{wasMatched(imported, invoice.number) ? `已記過：${imported.entry_date.slice(5).replace("-", "/")} ${imported.merchant || imported.consumption_content || "未填店家"}` : "已匯入"}</em>}
                       {invoice.prize.won && <em className="won">中獎{invoice.prize.amount ? ` ${money(invoice.prize.amount)}` : ""}</em>}
-                      {matches.length > 0 && <em className="similar">可能已記過：{matches.slice(0, 2).map(entry =>
-                        `${entry.entry_date.slice(5).replace("-", "/")} ${entry.merchant || entry.consumption_content || "未填店家"}`).join("、")}{matches.length > 2 ? ` 等 ${matches.length} 筆` : ""}</em>}
                       {!usable && <em>{invoice.conflict ? "同一號碼有不同日期或金額，請核對後手動記帳" : invoice.amount > 0 ? "外幣發票，請手動記帳" : "金額為 0，不需記帳"}</em>}
                     </span>
                   </span>
                   <b>{invoice.currency === "TWD" || invoice.currency === "NTD" ? money(invoice.amount) : `${invoice.currency} ${invoice.amount.toLocaleString()}`}</b>
                 </label>
-                {draft && !imported && matches.length > 0 && <p className="invoice-duplicate">匯入會另外新增一筆，不會更新原本的帳目。已經記過的話，請取消勾選。</p>}
+                {imported && wasMatched(imported, invoice.number) && <button type="button" className="invoice-match" disabled={matching || saving} onClick={() => void match(invoice, imported, false)}>取消對應</button>}
+                {matches.length > 0 && <>
+                  <button type="button" className="invoice-match similar" aria-expanded={open} onClick={() => setOpened(current => ({ ...current, [invoice.number]: !open }))}>
+                    <span>可能已記過：{matches.slice(0, 2).map(entry =>
+                      `${entry.entry_date.slice(5).replace("-", "/")} ${entry.merchant || entry.consumption_content || "未填店家"}`).join("、")}{matches.length > 2 ? ` 等 ${matches.length} 筆` : ""}</span>
+                    {open ? "收合" : "核對"}<ChevronDown className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  {open && <MatchPanel invoice={invoice} entries={matches} categoryName={categoryName} payerName={payerName} busy={matching || saving}
+                    onSame={entry => void match(invoice, entry, true)}
+                    onDifferent={() => { setDifferent(current => ({ ...current, [invoice.number]: true })); if (!draft) toggle(invoice, true); }} />}
+                  {draft && <p className="invoice-duplicate">匯入會另外新增一筆，不會更新原本的帳目。</p>}
+                </>}
                 {draft && !imported && <DraftFields draft={draft} amount={invoice.amount} options={options} disabled={saving}
                   onChange={next => setDrafts(current => ({ ...current, [invoice.number]: next }))} />}
                 {errors[invoice.number] && <p role="alert" className="invoice-error">{errors[invoice.number]}</p>}

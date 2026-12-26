@@ -1,0 +1,45 @@
+"use client";
+
+import { contentFor, gapLabel, type RecordedEntry } from "@/lib/invoices/draft";
+import type { Invoice } from "@/lib/invoices/parse";
+
+const money = (value: number) => `$${Number(value).toLocaleString()}`;
+
+/** Puts the invoice next to the entries that may already cover it, so nobody has to open the ledger to compare. */
+export function MatchPanel({ invoice, entries, categoryName, payerName, busy, onSame, onDifferent }: {
+  invoice: Invoice;
+  entries: RecordedEntry[];
+  categoryName: (id: string | null) => string;
+  payerName: (id: string | null) => string;
+  busy: boolean;
+  onSame: (entry: RecordedEntry) => void;
+  onDifferent: () => void;
+}) {
+  return <div className="invoice-compare" role="group" aria-label={`核對 ${invoice.seller || invoice.number}`}>
+    <div className="invoice-cards">
+      <section>
+        <h3>這張發票</h3>
+        <dl>
+          <dt>日期</dt><dd>{invoice.date}</dd>
+          <dt>金額</dt><dd>{money(invoice.amount)}</dd>
+          <dt>店家</dt><dd>{invoice.seller || "未提供"}</dd>
+          <dt>內容</dt><dd>{contentFor(invoice) || "未提供"}</dd>
+        </dl>
+      </section>
+      {entries.map((entry, index) => <section key={entry.id} className="recorded">
+        <h3>已記的帳{entries.length > 1 ? ` ${index + 1}` : ""}</h3>
+        <dl>
+          <dt>日期</dt><dd>{entry.entry_date}（{gapLabel(invoice.date, entry.entry_date)}）</dd>
+          <dt>金額</dt><dd>{money(entry.amount)}</dd>
+          <dt>店家</dt><dd>{entry.merchant || "未填"}</dd>
+          <dt>內容</dt><dd>{[entry.consumption_content, entry.note].filter(Boolean).join("／") || "未填"}</dd>
+          <dt>分類</dt><dd>{categoryName(entry.category_id) || "未分類"}</dd>
+          <dt>付款</dt><dd>{[entry.pay_method, payerName(entry.payer_id)].filter(Boolean).join("・") || "未填"}</dd>
+          {!!entry.ledger_splits?.length && <><dt>拆帳</dt><dd>{entry.ledger_splits.map(split => `${payerName(split.payer_id)} ${money(split.amount)}`).join("、")}</dd></>}
+        </dl>
+        <button type="button" className="same" disabled={busy} onClick={() => onSame(entry)}>是同一筆，不匯入</button>
+      </section>)}
+    </div>
+    <button type="button" disabled={busy} onClick={onDifferent}>{entries.length > 1 ? "都不是，勾選匯入" : "不是同一筆，勾選匯入"}</button>
+  </div>;
+}

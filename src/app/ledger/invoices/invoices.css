@@ -41,7 +41,23 @@
 .invoice-badges em { font-style:normal; font-size:12px; font-weight:700; padding:2px 8px; border-radius:6px; background:#eef0f5; color:#475069; overflow-wrap:anywhere; }
 .invoice-badges .done { background:#dff5ea; color:#12613f; }
 .invoice-badges .won { background:#ffe9a8; color:#6b4a00; }
-.invoice-badges .similar { background:#ffe8dc; color:#8a3a12; }
+.invoice-match { display:flex; align-items:center; gap:6px; min-height:40px; margin:0 16px 12px 52px; padding:4px 12px; border:1px solid #ddd6f0; border-radius:8px; background:#fff; color:#475069; font-size:13px; font-weight:700; text-align:left; white-space:nowrap; }
+.invoice-match.similar { border-color:#f3c3a9; background:#ffe8dc; color:#8a3a12; }
+.invoice-match span { min-width:0; white-space:normal; overflow-wrap:anywhere; margin-right:6px; }
+.invoice-match svg { flex:none; transition:transform .15s; }
+.invoice-match[aria-expanded="true"] svg { transform:rotate(180deg); }
+.invoice-filters { display:flex; flex-wrap:wrap; gap:0 18px; }
+.invoice-compare { margin:0 16px 14px 52px; display:grid; gap:10px; }
+.invoice-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px; }
+.invoice-cards section { display:flex; flex-direction:column; gap:8px; padding:12px; border:1px solid #ddd6f0; border-radius:10px; background:#fff; }
+.invoice-cards section.recorded { border-color:#f3c3a9; }
+.invoice-cards h3 { font-size:14px; font-weight:800; color:#172554; }
+.invoice-cards dl { flex:1; display:grid; grid-template-columns:auto minmax(0,1fr); align-content:start; gap:4px 12px; font-size:14px; color:#172554; }
+.invoice-cards dt { color:#576180; }
+.invoice-cards dd { margin:0; overflow-wrap:anywhere; }
+.invoice-compare button { min-height:44px; padding:0 14px; border:1px solid #cdbdf0; border-radius:8px; background:#fff; color:#7047c6; font-size:14px; font-weight:700; }
+.invoice-compare > button { justify-self:start; }
+.family-content .invoice-compare button.same { background:#7047c6; border-color:#7047c6; color:#fff; }
 .invoice-duplicate { padding:0 16px 12px 52px; color:#8a3a12; font-size:14px; font-weight:700; }
 .invoice-short { padding:12px 16px; background:#fff3e8; color:#8a3a12; font-size:14px; font-weight:700; }
 .invoice-error { padding:0 16px 14px 52px; color:#b3203f; font-size:14px; font-weight:700; }
@@ -56,6 +72,8 @@
   .invoice-toolbar > * { flex:1 1 100%; }
   .invoice-split, .invoice-shop, .invoice-apply { grid-column:1 / -1; }
   .invoice-list article > .invoice-fields { padding-left:16px; }
+  .invoice-compare, .invoice-match { margin-left:16px; }
+  .invoice-compare > button { justify-self:stretch; }
   .invoice-error, .invoice-duplicate { padding-left:16px; }
   .app-page .ledger-tabs a { flex:1; padding-inline:6px; white-space:nowrap; }
 }

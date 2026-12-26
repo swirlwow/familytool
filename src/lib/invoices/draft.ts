@@ -8,6 +8,11 @@ export type RecordedEntry = {
   merchant: string | null;
   consumption_content: string | null;
   request_key: string | null;
+  note: string | null;
+  category_id: string | null;
+  pay_method: string | null;
+  payer_id: string | null;
+  ledger_splits: { payer_id: string; amount: number }[] | null;
 };
 
 export type Draft = {
@@ -23,6 +28,16 @@ export type Draft = {
 /** Stored as the ledger request key, so the database itself refuses to record one invoice twice. */
 export const importKey = (period: string, number: string) => `invoice:${period}:${number}`;
 
+/** Entries written by the import carry the invoice number in the note; the others were matched by hand. */
+export const wasMatched = (entry: Pick<RecordedEntry, "note">, number: string) => !entry.note?.includes(number);
+
+const dayGap = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;
+
+export function gapLabel(invoiceDate: string, entryDate: string) {
+  const days = dayGap(invoiceDate, entryDate);
+  return days ? `${entryDate < invoiceDate ? "早" : "晚"} ${days} 天` : "同一天";
+}
+
 export const canImport = (invoice: Invoice) => !invoice.conflict && invoice.amount > 0 && ["TWD", "NTD"].includes(invoice.currency);
 
 /** Card purchases are often entered a day or two late, so look three days either way. */
@@ -33,7 +48,8 @@ export function findRecorded(period: string, invoice: Invoice, entries: Recorded
   return {
     imported,
     similar: entries.filter(entry => !entry.request_key?.startsWith("invoice:") && Number(entry.amount) === invoice.amount
-      && entry.entry_date >= from && entry.entry_date <= to),
+      && entry.entry_date >= from && entry.entry_date <= to)
+      .sort((a, b) => dayGap(invoice.date, a.entry_date) - dayGap(invoice.date, b.entry_date)),
   };
 }
 
