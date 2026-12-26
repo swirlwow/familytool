@@ -11,6 +11,11 @@ const ledgerMonthCache = new Map<string, LedgerMonthCacheEntry>();
 const ledgerMonthRequests = new Map<string, Promise<unknown[]>>();
 const LEDGER_CACHE_TTL_MS = 30_000;
 
+/** Call after writing entries elsewhere, so the ledger page does not show a cached month. */
+export function clearLedgerMonthCache() {
+  ledgerMonthCache.clear();
+}
+
 function monthRange(ym: string) {
   const [y, m] = ym.split("-").map(Number);
   const from = `${y}-${String(m).padStart(2, "0")}-01`;
