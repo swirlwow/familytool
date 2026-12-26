@@ -15,7 +15,7 @@ import { getErrorMessage } from "@/lib/client/feedback";
 import { amountGap, canImport, contentFor, evenSplit, findRecorded, importKey, invoiceNote, merchantFor, namesInvoice, paidWithPoints, type Draft, type RecordedEntry } from "@/lib/invoices/draft";
 import type { Invoice } from "@/lib/invoices/parse";
 import { isDrawn, periodLabel, recentPeriods, taiwanToday } from "@/lib/invoices/period";
-import { claimRange, isWinning, officialPage, prizeOn, saveWinning, savedWinning, type Winning } from "@/lib/invoices/prize";
+import { claimRange, CLOUD_BATCH, isPrizes, isWinning, noCloudChecked, officialPage, prizeOn, saveCloud, savedCloud, saveWinning, savedWinning, type CloudChecked, type Winning } from "@/lib/invoices/prize";
 import { validateSplits } from "@/lib/ledger/splits";
 import { DraftFields, PaymentFields, type Options } from "./DraftFields";
 import { MatchPanel } from "./MatchPanel";
@@ -66,6 +66,7 @@ export default function InvoiceImportPage() {
   const [ownNumber, setOwnNumber] = useState<Record<string, boolean>>({});
   /** Set once this period has been checked here. Later visits reuse the saved numbers instead of asking again. */
   const [winning, setWinning] = useState<Winning | null>(null);
+  const [cloud, setCloud] = useState<CloudChecked>(noCloudChecked);
   const [checking, setChecking] = useState(false);
   const [matching, setMatching] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -81,8 +82,8 @@ export default function InvoiceImportPage() {
 
   const rows = useMemo(() => (result?.invoices ?? []).map(invoice => {
     const match = findRecorded(result!.period, invoice, recorded);
-    return { invoice, prize: prizeOn(invoice, winning), ...match, similar: different[invoice.number] || !canImport(invoice) ? [] : match.similar };
-  }), [result, recorded, different, winning]);
+    return { invoice, prize: prizeOn(invoice, winning, cloud.wins[invoice.number]), ...match, similar: different[invoice.number] || !canImport(invoice) ? [] : match.similar };
+  }), [result, recorded, different, winning, cloud]);
   const undecided = rows.filter(row => row.similar.length).length;
   // Once the last one is decided, fall back to the full list instead of showing an empty one.
   const matchesOnly = onlyMatches && undecided > 0;
@@ -91,6 +92,7 @@ export default function InvoiceImportPage() {
   const chosen = rows.filter(row => drafts[row.invoice.number] && !row.imported);
   const total = chosen.reduce((sum, row) => sum + row.invoice.amount, 0);
   const wins = rows.filter(row => row.prize);
+  const cloudLeft = rows.filter(row => !cloud.numbers.includes(row.invoice.number)).length;
   const drawn = !!result && isDrawn(result.period, today);
   const claim = result && claimRange(result.period);
   const short = result?.expected ? result.expected - result.received : 0;
@@ -106,6 +108,7 @@ export default function InvoiceImportPage() {
       if (id !== request.current) return;
       setRecorded(entries);
       setWinning(savedWinning(period));
+      setCloud(savedCloud(period));
       setResult({ period, invoices: reply.data, notes: reply.notes ?? [], expected: reply.expected ?? null, received: reply.received ?? reply.data.length, repeated: reply.repeated ?? 0 });
     } catch (error) {
       if (id === request.current) setFailure(error instanceof LoadFailure ? error.detail : { message: "發票讀取失敗，請檢查連線" });
@@ -114,16 +117,32 @@ export default function InvoiceImportPage() {
     }
   }
 
-  async function checkPrizes(period: string) {
+  async function checkPrizes(period: string, invoices: Invoice[]) {
     if (checking) return;
     const id = request.current;
     setChecking(true);
     try {
-      const response = await fetch(`/api/invoices/winning?${query(period)}`, { cache: "no-store" });
-      const json = await response.json().catch(() => ({}));
-      if (!response.ok || !isWinning(json.data)) throw new Error(getErrorMessage(json, "中獎號碼讀取失敗，請重試"));
-      saveWinning(period, json.data);
-      if (id === request.current) setWinning(json.data);
+      if (!winning) {
+        const response = await fetch(`/api/invoices/winning?${query(period)}`, { cache: "no-store" });
+        const json = await response.json().catch(() => ({}));
+        if (!response.ok || !isWinning(json.data)) throw new Error(getErrorMessage(json, "中獎號碼讀取失敗，請重試"));
+        saveWinning(period, json.data);
+        if (id === request.current) setWinning(json.data);
+      }
+      // Batches keep each request short, and what is done stays done if a later one fails.
+      let done = cloud;
+      const left = invoices.map(invoice => invoice.number).filter(number => !done.numbers.includes(number));
+      for (let start = 0; start < left.length && id === request.current; start += CLOUD_BATCH) {
+        const numbers = left.slice(start, start + CLOUD_BATCH);
+        const response = await fetch("/api/invoices/cloud-prizes", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ workspace_id: WORKSPACE_ID, period, numbers }),
+        });
+        const json = await response.json().catch(() => ({}));
+        if (!response.ok || !isPrizes(json.data)) throw new Error(getErrorMessage(json, "雲端發票專屬獎沒有對完，請再按一次"));
+        done = { numbers: [...done.numbers, ...numbers], wins: { ...done.wins, ...json.data } };
+        saveCloud(period, done);
+        if (id === request.current) setCloud(done);
+      }
     } catch (error) {
       toast({ variant: "destructive", title: "沒有完成對獎", description: getErrorMessage(error, "請稍後再試") });
     } finally {
@@ -326,10 +345,11 @@ export default function InvoiceImportPage() {
             {result.repeated > 0 && <p className="invoice-hint invoice-pad">有 {result.repeated} 筆和其他發票號碼相同，已合併顯示。</p>}
             {rows.length > 0 && <div className="invoice-prize">
               {!drawn ? <p>這一期還沒開獎，預計 {slashed(claim!.drawn)} 開獎。</p>
-                : winning ? <p><strong>{wins.length ? `已對獎，中了 ${wins.length} 張。` : `已對獎，${rows.length} 張都沒中。`}</strong>不含雲端發票專屬獎，那要到統一發票兌獎 App 或發票存摺確認。中獎號碼以<a href={officialPage(result.period)} target="_blank" rel="noreferrer">財政部公告</a>為準。</p>
+                : winning && !cloudLeft ? <p><strong>{wins.length ? `已對獎，中了 ${wins.length} 張。` : `已對獎，${rows.length} 張都沒中。`}</strong>包含雲端發票專屬獎。中獎號碼以<a href={officialPage(result.period)} target="_blank" rel="noreferrer">財政部公告</a>和<a href="https://invoice.etax.nat.gov.tw/cloudNowNumber.html" target="_blank" rel="noreferrer">雲端發票清冊</a>為準。</p>
                 : <>
-                  <button type="button" className="invoice-apply" disabled={checking} onClick={() => void checkPrizes(result.period)}>{checking ? "對獎中…" : "對獎"}</button>
-                  <p>用財政部公布的號碼對這 {rows.length} 張。{today > claim!.until ? `領獎期限 ${slashed(claim!.until)} 已過。` : `領獎期限到 ${slashed(claim!.until)}。`}</p>
+                  <button type="button" className="invoice-apply" disabled={checking} onClick={() => void checkPrizes(result.period, result.invoices)}>{checking ? "對獎中…" : winning ? "對雲端發票專屬獎" : "對獎"}</button>
+                  <p role="status">{winning ? <><strong>一般獎已對完{wins.length ? `，目前中了 ${wins.length} 張` : ""}。</strong>雲端發票專屬獎還有 {cloudLeft} 張沒對。</>
+                    : `用財政部公布的號碼對這 ${rows.length} 張，包含雲端發票專屬獎。`}{checking && "清冊很大，可能要一兩分鐘，請不要離開這頁。"}{today > claim!.until ? `領獎期限 ${slashed(claim!.until)} 已過。` : `領獎期限到 ${slashed(claim!.until)}。`}</p>
                 </>}
             </div>}
             {result.notes.length > 0 && <p className="invoice-hint invoice-pad">部分內容還無法辨識（不含消費資料）：{result.notes.join("；")}</p>}
