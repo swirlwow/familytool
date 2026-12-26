@@ -152,7 +152,7 @@ describe("MCP connection", () => {
 describe("ledger drafts", () => {
   const invoice = parseInvoicePage(page([raw("AB12345678")])).invoices[0];
   const entry = (extra: Partial<RecordedEntry>): RecordedEntry => ({ id: "1", entry_date: "2026-12-20", amount: 120, merchant: null, consumption_content: null, request_key: null,
-    note: null, category_id: null, pay_method: null, payer_id: null, ledger_splits: [], ...extra });
+    note: null, category_id: null, pay_method: null, payer_id: null, bill_instance_id: null, ledger_splits: [], ...extra });
   it("recognises an imported invoice even after its date or amount was edited", () => {
     const done = entry({ entry_date: "2026-10-01", amount: 5, request_key: importKey("11512", "AB12345678") });
     expect(findRecorded("11512", invoice, [done]).imported).toBe(done);
@@ -162,6 +162,22 @@ describe("ledger drafts", () => {
     const entries = [entry({ id: "near", entry_date: "2026-12-23" }), entry({ id: "far", entry_date: "2026-12-24" }), entry({ id: "price", amount: 121 }),
       entry({ id: "other-invoice", request_key: importKey("11512", "AB99999999") })];
     expect(findRecorded("11512", invoice, entries).similar.map(item => item.id)).toEqual(["near"]);
+  });
+  it("looks further for utility and phone bills, but only at entries for the same service", () => {
+    const similar = (seller: string, item: string, date: string, extra: Partial<RecordedEntry>) => findRecorded("11512",
+      { ...invoice, seller, date, items: [{ name: item, quantity: 1, amount: 120 }] }, [entry({ id: "x", entry_date: "2026-12-06", ...extra })]).similar.length;
+    const gas = { merchant: "欣高石油氣", consumption_content: "Bill payment: 瓦斯費", bill_instance_id: "b" };
+    expect(similar("欣高石油氣股份有限公司", "11511-氣費", "2026-12-10", gas)).toBe(1);
+    expect(similar("欣高石油氣股份有限公司", "11511-氣費", "2026-11-01", { ...gas, merchant: null, bill_instance_id: null })).toBe(1);
+    expect(similar("欣高石油氣股份有限公司", "11511-氣費", "2026-10-20", gas)).toBe(0);
+    expect(similar("欣高石油氣股份有限公司", "11511-氣費", "2026-12-10", { merchant: "晚餐" })).toBe(0);
+    expect(similar("台灣電力股份有限公司", "電費", "2026-12-10", gas)).toBe(0);
+    expect(similar("測試商店", "牛奶", "2026-12-10", gas)).toBe(0);
+    const phone = { merchant: null, consumption_content: "Bill payment: 網路費", bill_instance_id: "b" };
+    expect(similar("中華電信股份有限公司", "電信費", "2026-12-26", phone)).toBe(1);
+    expect(similar("中華電信股份有限公司", "電信費", "2026-12-27", phone)).toBe(0);
+    expect(similar("測試影音股份有限公司", "月費", "2026-12-20", { merchant: "測試影音", bill_instance_id: "b" })).toBe(1);
+    expect(similar("測試影音股份有限公司", "月費", "2026-12-20", { merchant: "測試影音" })).toBe(0);
   });
   it("lists the closest date first and tells imported entries from matched ones", () => {
     const entries = [entry({ id: "late", entry_date: "2026-12-22" }), entry({ id: "same" }), entry({ id: "early", entry_date: "2026-12-19" })];

@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { apiError, apiInternalError } from "@/lib/api/http";
 import { assertWorkspaceAccess, WorkspaceAccessError } from "@/lib/api/workspaceAccess";
-import { importKey, wasMatched, type RecordedEntry } from "@/lib/invoices/draft";
+import { importKey, MAX_MATCH_DAYS, wasMatched, type RecordedEntry } from "@/lib/invoices/draft";
 import { validConsumptionContent } from "@/lib/ledger/details";
 import { isPeriod, periodRange, shiftDate } from "@/lib/invoices/period";
 import { readAllPages } from "@/lib/read-all-pages";
 import { supabase } from "@/lib/supabaseClient";
 
-const fields = "id,entry_date,amount,merchant,consumption_content,request_key,note,category_id,pay_method,payer_id,ledger_splits(payer_id,amount)";
+const fields = "id,entry_date,amount,merchant,consumption_content,request_key,note,category_id,pay_method,payer_id,bill_instance_id,ledger_splits(payer_id,amount)";
 
 /** Ledger expenses that may already cover this period's invoices. */
 export async function GET(request: Request) {
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     const base = () => supabase.from("ledger_entries").select(fields, { count: "exact" }).eq("workspace_id", workspace);
     const [nearby, imported] = await Promise.all([
       readAllPages<RecordedEntry>((start, end) => base().eq("type", "expense")
-        .gte("entry_date", shiftDate(from, -3)).lte("entry_date", shiftDate(to, 3)).order("id").range(start, end), row => row.id),
+        .gte("entry_date", shiftDate(from, -MAX_MATCH_DAYS)).lte("entry_date", shiftDate(to, MAX_MATCH_DAYS)).order("id").range(start, end), row => row.id),
       // The date of an imported entry may have been edited since, so match these by key.
       readAllPages<RecordedEntry>((start, end) => base()
         .like("request_key", `invoice:${period}:%`).order("id").range(start, end), row => row.id),
