@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { BellRing, Receipt, CreditCard, Gift } from "lucide-react";
 import Link from "next/link";
 import { loadReminders } from "./load";
+import OfferNotice from "../cards/OfferNotice";
 import {
   dueText,
   taipeiDay,
@@ -64,6 +65,7 @@ export default function Reminders() {
             重新整理
           </button>
         </header>
+        <OfferNotice brief />
         <div className="flex flex-wrap gap-2">
           {["全部", "帳單", "信用卡", "回饋"].map((f) => (
             <button

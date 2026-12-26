@@ -273,3 +273,7 @@
  .ccbook:not(.rw)>header:first-child{display:grid;grid-template-columns:minmax(0,1fr) auto}
  .ccbook:not(.rw)>header:first-child input{width:100%;min-width:0;box-sizing:border-box}
 }
+.rwoffers{border:1px solid #d9d2f3;background:#f8f6ff;border-radius:10px;padding:10px;margin:10px 0;font-size:13px}
+.rwoffers p{margin:6px 0}
+.rwoffers ul{margin:4px 0 4px 18px;list-style:disc;overflow-wrap:anywhere}
+.rwoffer{border-top:1px solid #e1dbf5;margin-top:10px;padding-top:10px}
