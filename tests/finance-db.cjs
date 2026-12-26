@@ -277,8 +277,50 @@ insert into settlements(id,workspace_id,settled_date) values(${id(400)},${w},'20
     await assert.rejects(linkCard(3, "'me'", "'other'"), /card_link_check/);
     await assert.rejects(linkCard(2, "null", "'other'"), /card_link_check/);
     await linkCard(2, "'husband'", "'card'");
+    // Correcting a paid bill moves the bill, its payment, splits and offsets together, or nothing.
+    await db.exec(`delete from settlement_offsets;delete from ledger_entries;delete from bill_instances;
+alter table bill_instances add column template_id int;
+create function recalc() returns trigger language plpgsql as $$begin update bill_instances set status=case when paid_total<=0 then 'unpaid' when paid_total<amount_due then 'partial' else 'paid' end where id=new.id;return new;end$$;
+create trigger recalc after update of amount_due on bill_instances for each row execute function recalc();`);
+    await db.exec(fs.readFileSync("supabase/migrations/20261227010000_correct_paid_bill.sql", "utf8"));
+    const correct = (expected, amount, split, bill = 500, who = d) =>
+      db.exec(`select correct_paid_bill_atomic(${w},${id(bill)},${expected},${amount},${split === null ? "'[]'" : `jsonb_build_array(jsonb_build_object('payer_id',${who}::uuid,'amount',${split}))`})`);
+    const state = async (amount, split) => {
+      const row = (await db.query(`select b.amount_due::float due,b.paid_total::float paid,b.status,(b.paid_at at time zone 'Asia/Taipei')::date::text as day,e.amount::float amount,e.merchant,e.consumption_content content,s.amount::float split
+        from bill_instances b join ledger_entries e on e.bill_instance_id=b.id join ledger_splits s on s.entry_id=e.id where b.id=${id(500)}`)).rows;
+      assert.deepEqual(row, [{ due: amount, paid: amount, status: "paid", day: "2020-11-06", amount, merchant: "gas", content: "bill", split }]);
+    };
+    await db.exec(`insert into bill_instances(id,workspace_id,amount_due,paid_total,status,paid_at,payment_mode,name_snapshot) values(${id(500)},${w},411,411,'paid','2020-11-06 00:00+08','ledger','gas');
+insert into ledger_entries(id,workspace_id,payer_id,type,entry_date,amount,bill_instance_id,merchant,consumption_content) values(${id(500)},${w},${c},'expense','2020-11-06',411,${id(500)},'gas','bill');
+insert into ledger_splits values(${id(500)},${w},${id(500)},${d},205.5)`);
+    await add(501, 300, true);
+    await check("sum(amount) val from settlement_offsets", 205.5);
+    await correct(411, 511, 255.5);
+    await state(511, 255.5);
+    await check("sum(amount) val from settlement_offsets", 255.5);
+    await assert.rejects(correct(411, 600, 300), /bill changed/);
+    await assert.rejects(correct(511, 600, null), /bill changed/);
+    await assert.rejects(correct(511, 600, 300, 500, c), /bill changed/);
+    await assert.rejects(correct(511, 600, 601), /invalid split allocation/);
+    await assert.rejects(correct(511, 0, 1), /invalid corrected amount/);
+    await state(511, 255.5);
+    await correct(511, 400, 200);
+    await state(400, 200);
+    await check("sum(amount) val from settlement_offsets", 200);
+    // A repaid split stays locked, and the bill is left untouched.
+    await remove(501);
+    await receipt(50, 9);
+    await assert.rejects(correct(400, 411, 205.5), /settled ledger entry cannot be edited/);
+    await state(400, 200);
+    await db.exec(`insert into bill_instances(id,workspace_id,amount_due,paid_total,status,payment_mode,template_id) values(${id(510)},${w},80,80,'paid','status_only',null),(${id(511)},${w},80,80,'paid','status_only',1),(${id(512)},${w},80,80,'paid','ledger',null),(${id(513)},${w},80,0,'unpaid','ledger',null);
+insert into ledger_entries(id,workspace_id,payer_id,type,entry_date,amount,bill_instance_id) values(${id(520)},${w},${c},'expense','2020-11-06',40,${id(512)}),(${id(521)},${w},${c},'expense','2020-11-06',40,${id(512)})`);
+    await correct(80, 90, null, 510);
+    await check(`count(*) val from bill_instances where id=${id(510)} and amount_due=90 and paid_total=90 and status='paid'`, 1);
+    await assert.rejects(correct(80, 90, null, 511), /card bill correction/);
+    await assert.rejects(correct(80, 90, null, 512), /several payments/);
+    await assert.rejects(correct(80, 90, null, 513), /bill changed/);
     console.log(
-      "PASS edit metadata, edit financial, delete, credit release, reversal, multi-hop, retry, daily pairs, payment dates, atomic import, card links",
+      "PASS edit metadata, edit financial, delete, credit release, reversal, multi-hop, retry, daily pairs, payment dates, atomic import, card links, paid bill correction",
     );
   } finally {
     await db.close();
