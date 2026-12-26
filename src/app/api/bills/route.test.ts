@@ -92,6 +92,23 @@ describe("bill API zero amount and bill-only notes", () => {
       .mockResolvedValueOnce({ data: null, error: null });
     expect((await PATCH(request(input))).status).toBe(400);
   });
+  describe("correcting a paid bill", () => {
+    const correct = (change = {}) => POST(request({ workspace_id: "workspace", action: "correct_paid", bill_instance_id: "bill", expected_amount: 411, amount: 511, splits: [{ payer_id: "p", amount: 255.5 }], ...change }));
+    it("changes the bill, payment and splits in one database call", async () => {
+      mocks.rpc.mockResolvedValue({ data: null, error: null });
+      expect((await correct()).status).toBe(200);
+      expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("correct_paid_bill_atomic", { p_workspace_id: "workspace", p_bill_instance_id: "bill", p_expected_amount: 411, p_amount: 511, p_splits: [{ payer_id: "p", amount: 255.5 }] });
+      expect(mocks.from).not.toHaveBeenCalled();
+    });
+    it("rejects bad amounts and explains a refusal", async () => {
+      for (const bad of [{ amount: 0 }, { amount: -1 }, { amount: "" }, { amount: 5.555 }, { expected_amount: null }, { bill_instance_id: "" }]) expect((await correct(bad)).status).toBe(400);
+      expect(mocks.rpc).not.toHaveBeenCalled();
+      mocks.rpc.mockResolvedValue({ data: null, error: { message: "settled ledger entry cannot be edited" } });
+      const refused = await correct();
+      expect(refused.status).toBe(400);
+      expect((await refused.json()).error).toBe("已有結清紀錄的帳目不能修改");
+    });
+  });
   describe("card payments", () => {
     const statement = { holder: "me", name: "玉山", month: "2026-12", total: 79391, minimum: 6771, due: "", interest: null, fee: null, future: null, description: "", items: [], payments: [{ kind: "plan", date: "", amount: 7000, note: "超商" }] };
     const pay = (change = {}) => POST(request({ workspace_id: "workspace", action: "record_card_payment", bill_instance_id: "bill", paid_at: "2026-12-20", amount: 7000, recorded: 0, ...change }));

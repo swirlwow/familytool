@@ -20,6 +20,16 @@ export function billNoPaymentDue(bill: BillDetails): boolean {
   return !billNeedsDetails(bill) && parseBillAmount(bill.amount_due) === 0;
 }
 
+/** Keep each person's share of a corrected amount, rounded to cents and never above the new total. */
+export function scaleSplits<T extends { amount: number }>(splits: T[], from: number, to: number): T[] {
+  let left = Math.round(to * 100);
+  return splits.map(split => {
+    const cents = Math.min(left, Math.round((split.amount * to * 100) / from));
+    left -= cents;
+    return { ...split, amount: cents / 100 };
+  });
+}
+
 export const BILL_FILTERS = [
   ["all", "全部"], ["unpaid", "待繳"], ["partial", "部分付款"],
   ["paid", "已繳"], ["no_payment_due", "本期免繳"],

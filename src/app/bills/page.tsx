@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { LoadErrorNotice } from "@/components/ui/load-error-notice";
 import { WORKSPACE_ID } from "@/lib/appConfig";
 import { BillTemplateManager } from "@/components/bills/BillTemplateManager";
+import { CorrectPaidBill } from "@/components/bills/CorrectPaidBill";
 import { AppModal } from "@/components/ui/app-modal";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { MerchantPicker } from "@/components/ledger/MerchantPicker";
@@ -14,7 +15,7 @@ import { useLedgerMerchants } from "@/hooks/useLedgerMerchants";
 import { toast } from "@/hooks/use-toast";
 import { getErrorMessage } from "@/lib/client/feedback";
 import { validateSplits } from "@/lib/ledger/splits";
-import { cardHref, type CardStatement } from "@/lib/card-link";
+import { cardHref, type CardLink, type CardStatement } from "@/lib/card-link";
 import { taipeiDate } from "@/lib/investment-provenance";
 import { parseBillAmount, billNeedsDetails, billNoPaymentDue, BILL_NOTE_MAX_LENGTH, BILL_FILTERS, matchesBillFilter, type BillFilter } from "@/lib/bills";
 import {
@@ -50,6 +51,8 @@ type BillInstance = {
   created_at?: string;
   /** Same month's statement in the card book, when the recurring bill is linked to a card. */
   card?: CardStatement | null;
+  /** The card named on the recurring bill, even when that month has no statement. */
+  link?: CardLink | null;
 };
 
 type PayMethod = { id: string; name: string };
@@ -117,6 +120,7 @@ export default function BillsPage() {
   const [statusFilter, setStatusFilter] = useState<BillFilter>("all");
   const [detailing, setDetailing] = useState<BillInstance | null>(null);
   const [detailForm, setDetailForm] = useState({ amount_due: "", due_date: "", note: "" });
+  const [correcting, setCorrecting] = useState(false);
   const [markingPaidId, setMarkingPaidId] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<BillConfirmAction | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
@@ -276,6 +280,7 @@ export default function BillsPage() {
 
   function openDetails(b: BillInstance) {
     setDetailing(b);
+    setCorrecting(false);
     setDetailForm({
       amount_due: b.amount_due == null ? "" : String(b.amount_due),
       due_date: b.due_date || "",
@@ -876,7 +881,10 @@ export default function BillsPage() {
                     onChange={(event) => setDetailForm((current) => ({ ...current, amount_due: event.target.value }))}
                   />
                 </label>}
-                <p className="text-xs text-slate-500">{detailing.status === "paid" ? "已繳帳單的金額與到期日僅供查看，下方備註可以修改。" : "本期不需繳款可填 0；不會建立付款或記帳紀錄。"}</p>
+                {detailing.status === "paid" && !detailing.link && (correcting
+                  ? <CorrectPaidBill bill={detailing} payers={payers} onCancel={() => setCorrecting(false)} onSaved={async () => { setDetailing(null); await loadBills(); toast({ title: "金額已更正", description: detailing.name_snapshot }); }} />
+                  : <button type="button" className="btn btn-sm rounded-lg border border-violet-200 bg-violet-50 text-violet-700 shadow-none hover:border-violet-300 hover:bg-violet-100" onClick={() => setCorrecting(true)}><FilePenLine className="h-4 w-4" />金額登錯，更正金額</button>)}
+                {!correcting && <p className="text-xs text-slate-500">{detailing.status === "paid" ? "已繳帳單的到期日僅供查看，下方備註可以修改。" : "本期不需繳款可填 0；不會建立付款或記帳紀錄。"}</p>}
                 {detailing.status !== "paid" && <label className="form-control">
                   <span className="label-text mb-1 text-xs font-bold text-slate-500">到期日</span>
                   <input
@@ -891,17 +899,17 @@ export default function BillsPage() {
                   <CardSummary card={detailing.card} />
                   {detailing.status !== "paid" && <p className="mt-1 text-xs text-slate-600">應繳金額可填這次打算繳的金額。{detailing.card.due && "截止日取自信用卡管理，請到那裡修改。"}</p>}
                 </div>}
-                <label className="form-control">
+                {!correcting && <label className="form-control">
                   <span className="label-text mb-1 text-xs font-bold text-slate-500">帳單備註（選填）</span>
                   <textarea className="textarea textarea-bordered w-full rounded-lg" rows={3} maxLength={BILL_NOTE_MAX_LENGTH} value={detailForm.note} onChange={(event) => setDetailForm(current => ({ ...current, note: event.target.value }))} placeholder="例如：上期溢繳，本期免繳；應繳、未繳等資訊" />
-                </label>
+                </label>}
               </div>
-              <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-4">
+              {!correcting && <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-4">
                 <button type="button" className="btn btn-ghost rounded-lg" onClick={() => setDetailing(null)}>{detailing.status === "paid" ? "關閉" : "取消"}</button>
                 <button type="button" className="btn rounded-lg border-none bg-sky-600 px-6 text-white hover:bg-sky-700" onClick={() => void saveDetails()}>
                   {detailing.status === "paid" ? "儲存備註" : "儲存"}
                 </button>
-              </div>
+              </div>}
             </div>
           </AppModal>
         ) : null}
