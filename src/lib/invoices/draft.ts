@@ -30,9 +30,14 @@ export const importKey = (period: string, number: string) => `invoice:${period}:
 
 export const invoiceNote = (number: string) => `發票 ${number}`;
 
+/** Also finds a number typed by hand, such as "ab-12345678". */
+export const namesInvoice = (note: string | null, number: string) => !!note && note.toUpperCase().replace(/[\s-]/g, "").includes(number);
+/** The same test for the database, for any invoice number. */
+export const ANY_INVOICE_NUMBER = "[a-z]{2}[ -]?[0-9]{8}";
+
 /** Adds the invoice number after what the note already says, once. */
 export function addInvoiceNote(note: string | null, number: string) {
-  if (note?.includes(number)) return note;
+  if (namesInvoice(note, number)) return note;
   return note?.trim() ? `${note}；${invoiceNote(number)}` : invoiceNote(number);
 }
 
@@ -77,15 +82,47 @@ function matchDays(invoice: Invoice, entry: RecordedEntry) {
   return entry.bill_instance_id && merchant && invoice.seller.toLocaleLowerCase().includes(merchant) ? FIXED_DAYS : PURCHASE_DAYS;
 }
 
-export function findRecorded(period: string, invoice: Invoice, entries: RecordedEntry[]) {
-  const imported = entries.find(entry => entry.request_key === importKey(period, invoice.number)) ?? null;
-  if (imported) return { imported, similar: [] };
-  return {
-    imported,
-    similar: entries.filter(entry => !entry.request_key?.startsWith("invoice:") && Number(entry.amount) === invoice.amount
-      && dayGap(invoice.date, entry.entry_date) <= matchDays(invoice, entry))
-      .sort((a, b) => dayGap(invoice.date, a.entry_date) - dayGap(invoice.date, b.entry_date)),
-  };
+export function findRecorded(period: string, invoice: Invoice, entries: RecordedEntry[]): { imported: RecordedEntry | null; similar: RecordedEntry[] } {
+  const matched = entries.find(entry => entry.request_key === importKey(period, invoice.number));
+  if (matched) return { imported: matched, similar: [] };
+  const free = entries.filter(entry => !entry.request_key?.startsWith("invoice:"))
+    .sort((a, b) => dayGap(invoice.date, a.entry_date) - dayGap(invoice.date, b.entry_date));
+  // A number typed into the note settles it. Only an unexplained amount still needs a look.
+  const named = free.filter(entry => namesInvoice(entry.note, invoice.number));
+  if (named.length) {
+    const same = named.find(entry => Number(entry.amount) === invoice.amount || paidWithPoints(invoice, entry));
+    return same ? { imported: same, similar: [] } : { imported: null, similar: named };
+  }
+  const exact = free.filter(entry => Number(entry.amount) === invoice.amount ? dayGap(invoice.date, entry.entry_date) <= matchDays(invoice, entry)
+    : paidWithPoints(invoice, entry) && sameShop(invoice, entry) && dayGap(invoice.date, entry.entry_date) <= PURCHASE_DAYS);
+  return { imported: null, similar: exact.length ? exact : free.filter(entry => isDiscounted(invoice, entry)) };
+}
+
+const sameShop = (invoice: Invoice, entry: RecordedEntry) => !!entry.merchant && merchantFor(invoice.seller, [entry.merchant]) === entry.merchant;
+
+/** Points spent on the purchase. The invoice total leaves them out, but the ledger may include them. The sign varies, so go by the name too. */
+export function pointsUsed(invoice: Invoice) {
+  return invoice.items.filter(item => item.amount !== null && (/紅利|(點數|購物金).*(兌換|折抵)|折抵/.test(item.name) || (item.amount < 0 && /點數|購物金|momo ?[幣金]/i.test(item.name))))
+    .reduce((sum, item) => sum + Math.abs(item.amount!), 0);
+}
+
+export function paidWithPoints(invoice: Invoice, entry: Pick<RecordedEntry, "amount">) {
+  const points = pointsUsed(invoice);
+  return points > 0 && Math.abs(invoice.amount + points - Number(entry.amount)) < 0.005;
+}
+
+/** Points and coupons make the invoice differ a little from what was entered: same shop, one day apart at most, within 10% and $200. */
+function isDiscounted(invoice: Invoice, entry: RecordedEntry) {
+  if (!sameShop(invoice, entry) || new RegExp(ANY_INVOICE_NUMBER, "i").test(entry.note ?? "")) return false;
+  const amount = Number(entry.amount), gap = Math.abs(amount - invoice.amount);
+  return gap <= Math.min(200, Math.max(amount, invoice.amount) * 0.1) && dayGap(invoice.date, entry.entry_date) <= 1;
+}
+
+/** Empty when the amounts agree. */
+export function amountGap(invoice: Invoice, entry: RecordedEntry) {
+  const gap = Math.round((Number(entry.amount) - invoice.amount) * 100) / 100;
+  if (!gap) return "";
+  return `比發票${gap > 0 ? "多" : "少"} $${Math.abs(gap).toLocaleString()}${paidWithPoints(invoice, entry) ? "，等於點數折抵" : ""}`;
 }
 
 const aliases: [RegExp, string][] = [

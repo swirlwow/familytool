@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { apiError, apiInternalError } from "@/lib/api/http";
 import { assertWorkspaceAccess, WorkspaceAccessError } from "@/lib/api/workspaceAccess";
-import { addInvoiceNote, importKey, MAX_MATCH_DAYS, removeInvoiceNote, type RecordedEntry } from "@/lib/invoices/draft";
+import { addInvoiceNote, ANY_INVOICE_NUMBER, importKey, MAX_MATCH_DAYS, removeInvoiceNote, type RecordedEntry } from "@/lib/invoices/draft";
 import { validConsumptionContent } from "@/lib/ledger/details";
 import { isPeriod, periodRange, shiftDate } from "@/lib/invoices/period";
 import { readAllPages } from "@/lib/read-all-pages";
@@ -18,14 +18,17 @@ export async function GET(request: Request) {
     if (!isPeriod(period)) return apiError("發票期別不正確");
     const { from, to } = periodRange(period);
     const base = () => supabase.from("ledger_entries").select(fields, { count: "exact" }).eq("workspace_id", workspace);
-    const [nearby, imported] = await Promise.all([
+    const [nearby, imported, named] = await Promise.all([
       readAllPages<RecordedEntry>((start, end) => base().eq("type", "expense")
         .gte("entry_date", shiftDate(from, -MAX_MATCH_DAYS)).lte("entry_date", shiftDate(to, MAX_MATCH_DAYS)).order("id").range(start, end), row => row.id),
       // The date of an imported entry may have been edited since, so match these by key.
       readAllPages<RecordedEntry>((start, end) => base()
         .like("request_key", `invoice:${period}:%`).order("id").range(start, end), row => row.id),
+      // A note that names an invoice counts whatever its date.
+      readAllPages<RecordedEntry>((start, end) => base().eq("type", "expense").or("request_key.is.null,request_key.not.like.invoice:*")
+        .filter("note", "imatch", ANY_INVOICE_NUMBER).order("id").range(start, end), row => row.id),
     ]);
-    const data = [...new Map([...nearby, ...imported].map(row => [row.id, row])).values()];
+    const data = [...new Map([...nearby, ...imported, ...named].map(row => [row.id, row])).values()];
     return NextResponse.json({ data }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof WorkspaceAccessError) return apiError(error.message, { status: error.status });
@@ -57,7 +60,8 @@ export async function PATCH(request: Request) {
 
     // The page showed what would be replaced, so never replace text that nobody has seen.
     if (replacing && (entry.consumption_content ?? "") !== (body.seen_content ?? "")) return apiError("這筆記帳的內容剛被更動，請重新讀取", { status: 409 });
-    const note = matched ? addInvoiceNote(entry.note, number) : removeInvoiceNote(entry.note, number);
+    // keep_note: the number was in the note before the match, so it is not ours to remove.
+    const note = matched ? addInvoiceNote(entry.note, number) : body.keep_note === true ? entry.note : removeInvoiceNote(entry.note, number);
     const changes = { request_key: matched ? key : null, note, ...(replacing ? { consumption_content: body.content?.trim() || null } : {}) };
     // Compare with the key and note just read, so two devices cannot match one entry to two invoices or lose an edited note.
     const target = supabase.from("ledger_entries").update(changes).eq("workspace_id", workspace).eq("id", entry_id);
