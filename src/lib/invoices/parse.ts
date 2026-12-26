@@ -9,6 +9,8 @@ export type Invoice = {
   items: InvoiceItem[];
   /** Set when one invoice number arrived with different dates or amounts, so neither can be trusted. */
   conflict?: boolean;
+  /** A donated invoice cannot be claimed. */
+  donated?: boolean;
   /** won: null means that the service sent nothing we can read as a draw result. */
   prize: { won: boolean | null; amount: number | null; status: string };
 };
@@ -128,6 +130,7 @@ function parseInvoice(row: Row): Invoice {
       quantity: number(pick(item, names.itemQuantity)),
       amount: number(pick(item, names.itemAmount)),
     })).filter(item => item.name),
+    ...(row.is_donated === true ? { donated: true } : {}),
     prize: prizeOf(row),
   };
 }

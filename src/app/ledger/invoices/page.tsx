@@ -15,6 +15,7 @@ import { getErrorMessage } from "@/lib/client/feedback";
 import { amountGap, canImport, contentFor, evenSplit, findRecorded, importKey, invoiceNote, merchantFor, namesInvoice, paidWithPoints, type Draft, type RecordedEntry } from "@/lib/invoices/draft";
 import type { Invoice } from "@/lib/invoices/parse";
 import { isDrawn, periodLabel, recentPeriods, taiwanToday } from "@/lib/invoices/period";
+import { claimRange, isWinning, officialPage, prizeOn, saveWinning, savedWinning, type Winning } from "@/lib/invoices/prize";
 import { validateSplits } from "@/lib/ledger/splits";
 import { DraftFields, PaymentFields, type Options } from "./DraftFields";
 import { MatchPanel } from "./MatchPanel";
@@ -24,6 +25,7 @@ type Summary = { notes: string[]; expected: number | null; received: number; rep
 type Failure = { message: string; code?: string; fields?: string[] };
 const noSubscription = () => () => {};
 const money = (value: number) => `$${value.toLocaleString()}`;
+const slashed = (date: string) => date.split("-").map(Number).join("/");
 const without = <T,>(record: Record<string, T>, key: string) => Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
 const query = (period: string) => new URLSearchParams({ workspace_id: WORKSPACE_ID ?? "", period });
 
@@ -62,6 +64,9 @@ export default function InvoiceImportPage() {
   const [replaced, setReplaced] = useState<Record<string, { before: string | null; after: string }>>({});
   /** Entries whose note already had the number before the match, so undoing must leave it there. */
   const [ownNumber, setOwnNumber] = useState<Record<string, boolean>>({});
+  /** Set once this period has been checked here. Later visits reuse the saved numbers instead of asking again. */
+  const [winning, setWinning] = useState<Winning | null>(null);
+  const [checking, setChecking] = useState(false);
   const [matching, setMatching] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -76,8 +81,8 @@ export default function InvoiceImportPage() {
 
   const rows = useMemo(() => (result?.invoices ?? []).map(invoice => {
     const match = findRecorded(result!.period, invoice, recorded);
-    return { invoice, ...match, similar: different[invoice.number] || !canImport(invoice) ? [] : match.similar };
-  }), [result, recorded, different]);
+    return { invoice, prize: prizeOn(invoice, winning), ...match, similar: different[invoice.number] || !canImport(invoice) ? [] : match.similar };
+  }), [result, recorded, different, winning]);
   const undecided = rows.filter(row => row.similar.length).length;
   // Once the last one is decided, fall back to the full list instead of showing an empty one.
   const matchesOnly = onlyMatches && undecided > 0;
@@ -85,10 +90,10 @@ export default function InvoiceImportPage() {
   const importedCount = rows.filter(row => row.imported).length;
   const chosen = rows.filter(row => drafts[row.invoice.number] && !row.imported);
   const total = chosen.reduce((sum, row) => sum + row.invoice.amount, 0);
-  const wins = rows.filter(row => row.invoice.prize.won);
-  const unchecked = rows.filter(row => row.invoice.prize.status.toLowerCase() === "unchecked").length;
+  const wins = rows.filter(row => row.prize);
+  const drawn = !!result && isDrawn(result.period, today);
+  const claim = result && claimRange(result.period);
   const short = result?.expected ? result.expected - result.received : 0;
-  const unknownPrize = rows.length > 0 && rows.every(row => row.invoice.prize.won === null && !row.invoice.prize.status);
 
   async function read(period: string) {
     const id = ++request.current;
@@ -100,11 +105,29 @@ export default function InvoiceImportPage() {
       ]);
       if (id !== request.current) return;
       setRecorded(entries);
+      setWinning(savedWinning(period));
       setResult({ period, invoices: reply.data, notes: reply.notes ?? [], expected: reply.expected ?? null, received: reply.received ?? reply.data.length, repeated: reply.repeated ?? 0 });
     } catch (error) {
       if (id === request.current) setFailure(error instanceof LoadFailure ? error.detail : { message: "發票讀取失敗，請檢查連線" });
     } finally {
       if (id === request.current) setLoading(false);
+    }
+  }
+
+  async function checkPrizes(period: string) {
+    if (checking) return;
+    const id = request.current;
+    setChecking(true);
+    try {
+      const response = await fetch(`/api/invoices/winning?${query(period)}`, { cache: "no-store" });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok || !isWinning(json.data)) throw new Error(getErrorMessage(json, "中獎號碼讀取失敗，請重試"));
+      saveWinning(period, json.data);
+      if (id === request.current) setWinning(json.data);
+    } catch (error) {
+      toast({ variant: "destructive", title: "沒有完成對獎", description: getErrorMessage(error, "請稍後再試") });
+    } finally {
+      setChecking(false);
     }
   }
 
@@ -274,7 +297,8 @@ export default function InvoiceImportPage() {
           {wins.length > 0 && <section className="invoice-wins" aria-label="中獎發票">
             <Trophy className="h-5 w-5" aria-hidden="true" />
             <div><strong>這一期有 {wins.length} 張中獎</strong>
-              <span>{wins.map(({ invoice }) => `${invoice.number}${invoice.prize.amount ? ` ${money(invoice.prize.amount)}` : ""}`).join("、")}</span>
+              {wins.map(({ invoice, prize }) => <span key={invoice.number}>{invoice.date.slice(5).replace("-", "/")} {invoice.seller || "未提供店家"}・{invoice.number}・{prize!.name}{prize!.amount ? ` ${money(prize!.amount)}` : ""}{invoice.donated && "（已捐贈，不能領）"}</span>)}
+              {claim && <span>{today > claim.until ? `領獎期限 ${slashed(claim.until)} 已過。` : `${slashed(claim.from)} 起可領，期限到 ${slashed(claim.until)}。`}</span>}
             </div>
           </section>}
 
@@ -298,13 +322,19 @@ export default function InvoiceImportPage() {
                 {importedCount > 0 && <label className="invoice-check"><input type="checkbox" checked={hideDone} onChange={event => setHideDone(event.target.checked)} />隱藏已處理的 {importedCount} 張</label>}
               </div>
             </header>
-            {unknownPrize && <p className="invoice-hint invoice-pad">這一期沒有收到中獎資訊，請以發票存摺 App 顯示的為準。</p>}
             {short > 0 && <p role="alert" className="invoice-short">發票存摺顯示這一期有 {result.expected} 張，實際只收到 {result.received} 張，少了 {short} 張。下面的發票可以正常匯入，缺少的請對照 App 確認。</p>}
             {result.repeated > 0 && <p className="invoice-hint invoice-pad">有 {result.repeated} 筆和其他發票號碼相同，已合併顯示。</p>}
-            {unchecked > 0 && <p className="invoice-hint invoice-pad">{isDrawn(result.period, today) ? `有 ${unchecked} 張在發票存摺還沒對獎，這裡看不出是否中獎，請到 App 對獎。` : "這一期還沒開獎。"}</p>}
+            {rows.length > 0 && <div className="invoice-prize">
+              {!drawn ? <p>這一期還沒開獎，預計 {slashed(claim!.drawn)} 開獎。</p>
+                : winning ? <p><strong>{wins.length ? `已對獎，中了 ${wins.length} 張。` : `已對獎，${rows.length} 張都沒中。`}</strong>不含雲端發票專屬獎，那要到統一發票兌獎 App 或發票存摺確認。中獎號碼以<a href={officialPage(result.period)} target="_blank" rel="noreferrer">財政部公告</a>為準。</p>
+                : <>
+                  <button type="button" className="invoice-apply" disabled={checking} onClick={() => void checkPrizes(result.period)}>{checking ? "對獎中…" : "對獎"}</button>
+                  <p>用財政部公布的號碼對這 {rows.length} 張。{today > claim!.until ? `領獎期限 ${slashed(claim!.until)} 已過。` : `領獎期限到 ${slashed(claim!.until)}。`}</p>
+                </>}
+            </div>}
             {result.notes.length > 0 && <p className="invoice-hint invoice-pad">部分內容還無法辨識（不含消費資料）：{result.notes.join("；")}</p>}
             {!visible.length && <p className="invoice-empty">{rows.length ? "這一期的發票都處理完了。" : "這一期沒有發票。剛消費的發票可能要過幾天才會出現。"}</p>}
-            {visible.map(({ invoice, imported, similar: matches }) => {
+            {visible.map(({ invoice, prize, imported, similar: matches }) => {
               const draft = drafts[invoice.number];
               const open = opened[invoice.number] ?? (matchesOnly || !!draft);
               const usable = canImport(invoice);
@@ -317,7 +347,7 @@ export default function InvoiceImportPage() {
                     <small>{invoice.date.slice(5).replace("-", "/")}・{invoice.number}{invoice.items.length > 0 && `・${contentFor(invoice)}`}</small>
                     <span className="invoice-badges">
                       {imported && <em className="done">{`已記過：${imported.entry_date.slice(5).replace("-", "/")} ${imported.merchant || imported.consumption_content || "未填店家"}`}</em>}
-                      {invoice.prize.won && <em className="won">中獎{invoice.prize.amount ? ` ${money(invoice.prize.amount)}` : ""}</em>}
+                      {prize && <em className="won">{prize.name === "中獎" ? "中獎" : `中${prize.name}`}{prize.amount ? ` ${money(prize.amount)}` : ""}</em>}
                       {!usable && <em>{invoice.conflict ? "同一號碼有不同日期或金額，請核對後手動記帳" : invoice.amount > 0 ? "外幣發票，請手動記帳" : "金額為 0，不需記帳"}</em>}
                     </span>
                   </span>
