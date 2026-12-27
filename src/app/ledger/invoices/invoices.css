@@ -41,6 +41,14 @@
 .invoice-main { flex:1; min-width:0; display:grid; gap:2px; }
 .invoice-main strong { color:#172554; overflow-wrap:anywhere; }
 .invoice-main small { font-size:13px; color:#576180; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.invoice-items { color:#3d4a6b; font-size:14px; font-variant-numeric:tabular-nums; }
+.invoice-list article > .invoice-items { max-width:640px; margin:-4px 16px 12px 52px; }
+.invoice-items li { display:flex; align-items:baseline; gap:4px 12px; padding:4px 0; border-bottom:1px solid #ebe6f6; }
+.invoice-items li > span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.invoice-items small { color:#576180; font-size:13px; white-space:nowrap; }
+.invoice-items data { min-width:56px; text-align:right; white-space:nowrap; }
+.invoice-items .minus { color:#a3372f; }
+.invoice-items p { padding-top:4px; color:#8a3a12; font-size:13px; }
 .invoice-badges { display:flex; flex-wrap:wrap; gap:6px; }
 .invoice-badges em { font-style:normal; font-size:12px; font-weight:700; padding:2px 8px; border-radius:6px; background:#eef0f5; color:#475069; overflow-wrap:anywhere; }
 .invoice-badges .done { background:#dff5ea; color:#12613f; }

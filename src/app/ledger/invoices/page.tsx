@@ -18,6 +18,7 @@ import { isDrawn, periodLabel, recentPeriods, taiwanToday } from "@/lib/invoices
 import { claimRange, CLOUD_BATCH, isPrizes, isWinning, noCloudChecked, officialPage, prizeOn, saveCloud, savedCloud, saveWinning, savedWinning, type CloudChecked, type Winning } from "@/lib/invoices/prize";
 import { validateSplits } from "@/lib/ledger/splits";
 import { DraftFields, PaymentFields, type Options } from "./DraftFields";
+import { InvoiceItems } from "./InvoiceItems";
 import { MatchPanel } from "./MatchPanel";
 import "./invoices.css";
 
@@ -58,6 +59,7 @@ export default function InvoiceImportPage() {
   const [shared, setShared] = useState<Pick<Draft, "pay_method" | "payer_id" | "splits">>({ pay_method: "", payer_id: "", splits: [] });
   const [hideDone, setHideDone] = useState(true);
   const [onlyMatches, setOnlyMatches] = useState(false);
+  const [showItems, setShowItems] = useState(true);
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const [different, setDifferent] = useState<Record<string, boolean>>({});
   /** What a match replaced, so that undoing it on this page can put the text back. */
@@ -337,6 +339,7 @@ export default function InvoiceImportPage() {
             <header>
               <h2>{periodLabel(result.period)}發票，共 {rows.length} 張</h2>
               <div className="invoice-filters">
+                {rows.length > 0 && <label className="invoice-check"><input type="checkbox" checked={showItems} onChange={event => setShowItems(event.target.checked)} />顯示品項金額</label>}
                 {undecided > 0 && <label className="invoice-check"><input type="checkbox" checked={matchesOnly} onChange={event => setOnlyMatches(event.target.checked)} />只看可能已記過的 {undecided} 張</label>}
                 {importedCount > 0 && <label className="invoice-check"><input type="checkbox" checked={hideDone} onChange={event => setHideDone(event.target.checked)} />隱藏已處理的 {importedCount} 張</label>}
               </div>
@@ -364,7 +367,7 @@ export default function InvoiceImportPage() {
                     onChange={event => toggle(invoice, event.target.checked)} />
                   <span className="invoice-main">
                     <strong>{invoice.seller || "未提供店家"}</strong>
-                    <small>{invoice.date.slice(5).replace("-", "/")}・{invoice.number}{invoice.items.length > 0 && `・${contentFor(invoice)}`}</small>
+                    <small>{invoice.date.slice(5).replace("-", "/")}・{invoice.number}{!showItems && invoice.items.length > 0 && `・${contentFor(invoice)}`}</small>
                     <span className="invoice-badges">
                       {imported && <em className="done">{`已記過：${imported.entry_date.slice(5).replace("-", "/")} ${imported.merchant || imported.consumption_content || "未填店家"}`}</em>}
                       {prize && <em className="won">{prize.name === "中獎" ? "中獎" : `中${prize.name}`}{prize.amount ? ` ${money(prize.amount)}` : ""}</em>}
@@ -373,6 +376,7 @@ export default function InvoiceImportPage() {
                   </span>
                   <b>{invoice.currency === "TWD" || invoice.currency === "NTD" ? money(invoice.amount) : `${invoice.currency} ${invoice.amount.toLocaleString()}`}</b>
                 </label>
+                {showItems && invoice.items.length > 0 && !(open && matches.length > 0) && <InvoiceItems invoice={invoice} />}
                 {imported?.request_key === importKey(result.period, invoice.number) && <button type="button" className="invoice-match" disabled={matching || saving} onClick={() => void match(invoice, imported, false)}>取消對應</button>}
                 {matches.length > 0 && <>
                   <button type="button" className="invoice-match similar" aria-expanded={open} onClick={() => setOpened(current => ({ ...current, [invoice.number]: !open }))}>
