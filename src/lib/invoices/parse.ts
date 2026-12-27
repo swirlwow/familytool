@@ -1,4 +1,5 @@
-export type InvoiceItem = { name: string; quantity: number | null; amount: number | null };
+/** amount is the subtotal of the line, and negative for a discount. */
+export type InvoiceItem = { name: string; quantity: number | null; unitPrice?: number | null; amount: number | null };
 export type Invoice = {
   number: string;
   date: string;
@@ -45,7 +46,9 @@ const names = {
   items: ["items", "details", "products", "lineitems", "invoiceitems", "品項"],
   itemName: ["name", "description", "itemname", "productname", "名稱"],
   itemQuantity: ["quantity", "qty", "數量"],
-  itemAmount: ["subtotal", "amount", "total", "totalprice", "price", "小計"],
+  itemUnitPrice: ["unitprice", "itemprice", "單價"],
+  itemAmount: ["subtotal", "amount", "itemamount", "total", "totalprice", "totalamount", "小計", "金額"],
+  itemPrice: ["price", "localprice"],
   pages: ["totalpages", "pagecount"],
   count: ["totalcount", "total", "count"],
 };
@@ -125,14 +128,31 @@ function parseInvoice(row: Row): Invoice {
     currency: (text(pick(row, names.currency)) || "TWD").toUpperCase(),
     seller: text(seller ? pick(seller, names.sellerName) : pick(row, names.sellerName) ?? sellerValue),
     sellerCategory: text(pick(seller ?? row, names.sellerCategory)),
-    items: (Array.isArray(items) ? items : []).filter(isRow).map(item => ({
-      name: text(pick(item, names.itemName)),
-      quantity: number(pick(item, names.itemQuantity)),
-      amount: number(pick(item, names.itemAmount)),
-    })).filter(item => item.name),
+    items: readItems((Array.isArray(items) ? items : []).filter(isRow), amount),
     ...(row.is_donated === true ? { donated: true } : {}),
     prize: prizeOf(row),
   };
+}
+
+/** A bare "price" may be the unit price or the subtotal. Read it the way that adds up to the invoice total. */
+function readItems(rows: Row[], total: number): InvoiceItem[] {
+  const items = rows.map(row => ({
+    name: text(pick(row, names.itemName)), quantity: number(pick(row, names.itemQuantity)),
+    unitPrice: number(pick(row, names.itemUnitPrice)), amount: number(pick(row, names.itemAmount)), price: number(pick(row, names.itemPrice)),
+  })).filter(item => item.name);
+  const read = (priceIsUnit: boolean) => items.map(({ price, ...item }): InvoiceItem => {
+    const unitPrice = item.unitPrice ?? (priceIsUnit || item.amount !== null ? price : null);
+    const amount = item.amount ?? (priceIsUnit || price === null ? (unitPrice === null ? null : cents(unitPrice * (item.quantity ?? 1))) : price);
+    return { ...item, unitPrice, amount };
+  });
+  const asSubtotal = read(false);
+  return itemsTotal(asSubtotal) === total ? asSubtotal : itemsTotal(read(true)) === total ? read(true) : asSubtotal;
+}
+const cents = (value: number) => Math.round(value * 100) / 100;
+
+/** Null when any line has no readable amount. */
+export function itemsTotal(items: InvoiceItem[]) {
+  return items.length && items.every(item => item.amount !== null) ? cents(items.reduce((sum, item) => sum + item.amount!, 0)) : null;
 }
 
 /** Reports readable gaps without including any purchase data. */
@@ -141,6 +161,7 @@ function gaps(row: Row, invoice: Invoice): string[] {
   const seller = pick(row, names.seller), items = pick(row, names.items);
   if (!invoice.seller) notes.push(isRow(seller) ? `店家欄位：${Object.keys(seller).join("、")}` : "店家沒有資料");
   if (Array.isArray(items) && items.length && !invoice.items.length) notes.push(isRow(items[0]) ? `品項欄位：${Object.keys(items[0]).join("、")}` : "品項格式不同");
+  if (Array.isArray(items) && isRow(items[0]) && invoice.items.some(item => item.amount === null)) notes.push(`品項金額欄位：${Object.keys(items[0]).join("、")}`);
   const price = number(row.price), local = number(row.local_price);
   if (canCompare(invoice.currency) && price !== null && local !== null && price !== local) notes.push("price 與 local_price 的金額不同，目前採用 price");
   const status = pick(row, ["winningstatus"]);

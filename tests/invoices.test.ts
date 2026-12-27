@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { fetchInvoices, mergeRows, readRpc } from "@/lib/invoices/client";
 import { addInvoiceNote, amountGap, canImport, contentFor, evenSplit, findRecorded, gapLabel, importKey, merchantFor, namesInvoice, pointsUsed, removeInvoiceNote, type RecordedEntry } from "@/lib/invoices/draft";
-import { invoiceDate, parseInvoicePage } from "@/lib/invoices/parse";
+import { invoiceDate, itemsTotal, parseInvoicePage } from "@/lib/invoices/parse";
 import { isDrawn, isPeriod, periodLabel, periodOf, periodRange, recentPeriods, taiwanToday } from "@/lib/invoices/period";
 
 const raw = (number: string, extra: Record<string, unknown> = {}) => ({
@@ -35,7 +35,20 @@ describe("reading the service's reply", () => {
     const { invoices, totalPages } = parseInvoicePage(page([raw("AB-12345678")]));
     expect(totalPages).toBe(1);
     expect(invoices[0]).toEqual({ number: "AB12345678", date: "2026-12-20", amount: 120, currency: "TWD", seller: "測試商店",
-      sellerCategory: "超商", items: [{ name: "牛奶", quantity: 2, amount: 120 }], prize: { won: null, amount: null, status: "未開獎" } });
+      sellerCategory: "超商", items: [{ name: "牛奶", quantity: 2, unitPrice: 60, amount: 120 }], prize: { won: null, amount: null, status: "未開獎" } });
+  });
+  it("reads every line of a receipt, with discounts, and settles what a bare price means", () => {
+    const items = (total: number, rows: Record<string, unknown>[]) => parseInvoicePage(page([raw("AB12345678", { amount: total, items: rows })])).invoices[0].items;
+    const receipt = items(44, [{ name: "紅茶", quantity: 2, unit_price: 29, subtotal: 58 }, { name: "飲料促", quantity: 1, unit_price: 0, subtotal: -14 }]);
+    expect(receipt).toEqual([{ name: "紅茶", quantity: 2, unitPrice: 29, amount: 58 }, { name: "飲料促", quantity: 1, unitPrice: 0, amount: -14 }]);
+    expect(itemsTotal(receipt)).toBe(44);
+    expect(items(58, [{ name: "紅茶", quantity: 2, price: 29 }])).toEqual([{ name: "紅茶", quantity: 2, unitPrice: 29, amount: 58 }]);
+    expect(items(58, [{ name: "紅茶", quantity: 2, price: 58 }])).toEqual([{ name: "紅茶", quantity: 2, unitPrice: null, amount: 58 }]);
+    expect(items(44, [{ name: "紅茶", quantity: 2, price: 29, amount: 58 }, { name: "飲料促", quantity: 1, price: 0, amount: -14 }])[1]).toEqual({ name: "飲料促", quantity: 1, unitPrice: 0, amount: -14 });
+    const unread = parseInvoicePage(page([raw("AB12345678", { items: [{ name: "秘密品項", cost: 5 }] })]));
+    expect(itemsTotal(unread.invoices[0].items)).toBeNull();
+    expect(unread.notes.join()).toContain("品項金額欄位：name、cost");
+    expect(unread.notes.join()).not.toContain("秘密");
   });
   it("converts times to the Taiwan calendar day and rejects impossible dates", () => {
     expect(invoiceDate("2026-12-31T17:30:00Z")).toBe("2027-01-01");

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { amountGap, contentFor, gapLabel, invoiceNote, namesInvoice, type RecordedEntry } from "@/lib/invoices/draft";
 import type { Invoice } from "@/lib/invoices/parse";
+import { InvoiceItems } from "./InvoiceItems";
 
 const money = (value: number) => `$${Number(value).toLocaleString()}`;
 
@@ -37,7 +38,7 @@ export function MatchPanel({ invoice, entries, categoryName, payerName, busy, on
           <dt>日期</dt><dd>{invoice.date}</dd>
           <dt>金額</dt><dd>{money(invoice.amount)}</dd>
           <dt>店家</dt><dd>{invoice.seller || "未提供"}</dd>
-          <dt>內容</dt><dd>{content || "未提供"}</dd>
+          <dt>內容</dt><dd>{invoice.items.length ? <InvoiceItems invoice={invoice} /> : "未提供"}</dd>
         </dl>
       </section>
       {entries.map((entry, index) => <section key={entry.id} className="recorded">
