@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { LoadErrorNotice } from "@/components/ui/load-error-notice";
 import controls from "@/components/ui/record-controls.module.css";
+import { useModalGuard } from "@/hooks/useModalGuard";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { isWishlistItem } from "@/lib/shopping-view";
 import { PurchaseRecords } from "@/components/shopping/PurchaseRecords";
@@ -30,7 +31,7 @@ const SHOPPING_THEME = {
   "--ft-line": "#e2e8f0",
   "--ft-plum": "#0f172a",
   "--ft-plum-soft": "#64748b",
-  "--ft-rose": "#e11d48",
+  "--ft-rose": "#be123c",
   "--ft-rose-pale": "#ffe4e6",
   "--ft-peach": "#f97316",
   "--ft-wine": "#6d28d9",
@@ -121,6 +122,17 @@ export default function ShoppingPage() {
   const [statusFilter, setStatusFilter] = useState<ShoppingStatus | "all">("all");
   const [sortMode, setSortMode] = useState<"priority" | "date" | "newest">("priority");
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [openedDraft, setOpenedDraft] = useState("");
+  const requestCloseDraft = useModalGuard({
+    open: draft !== null,
+    isDirty: () => JSON.stringify(draft) !== openedDraft,
+    onClose: () => setDraft(null),
+    busy: saving,
+  });
+  function openDraft(next: Draft) {
+    setOpenedDraft(JSON.stringify(next));
+    setDraft(next);
+  }
 
   async function loadItems(background = false) {
     if (!WORKSPACE_ID) return;
@@ -273,7 +285,7 @@ export default function ShoppingPage() {
               <ShoppingBasket className="h-6 w-6" aria-hidden="true" />
             </span>
             <div>
-              <p className="mb-1 text-xs font-bold tracking-[0.18em] text-[var(--ft-peach)]">生活採買</p>
+              <p className="mb-1 text-xs font-bold tracking-[0.18em] text-[#b93a08]">生活採買</p>
               <h1 className="text-2xl font-black text-[var(--ft-plum)] sm:text-3xl">待購清單</h1>
               <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--ft-plum-soft)]">先把連結留下來，再決定何時買。管理待確認與等優惠的物品；已購買請到購買紀錄查看。</p>
             </div>
@@ -317,7 +329,7 @@ export default function ShoppingPage() {
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <label className="relative min-w-0 sm:w-64">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ft-plum-soft)]" />
+              <Search className="absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 pointer-events-none text-[var(--ft-plum-soft)]" />
               <input className="input input-bordered h-10 min-h-0 w-full rounded-xl border-[var(--ft-line)] bg-white pl-9" placeholder="搜尋商品、平台或備註" value={query} onChange={(event) => setQuery(event.target.value)} />
             </label>
             <label className="flex h-10 items-center gap-2 rounded-xl border border-[var(--ft-line)] bg-white px-3 text-sm text-[var(--ft-plum-soft)]">
@@ -326,7 +338,7 @@ export default function ShoppingPage() {
                 <option value="priority">優先順序</option><option value="date">預計日期</option><option value="newest">最新加入</option>
               </select>
             </label>
-            <button className={controls.button} onClick={() => setDraft({ ...EMPTY_DRAFT })}><Plus className="h-4 w-4" />完整新增</button>
+            <button className={controls.button} onClick={() => openDraft({ ...EMPTY_DRAFT })}><Plus className="h-4 w-4" />完整新增</button>
           </div>
         </div>
       </section>
@@ -353,7 +365,7 @@ export default function ShoppingPage() {
                   <h2 className="line-clamp-2 text-lg font-black leading-7 text-[var(--ft-plum)]">{item.name}</h2>
                 </div>
                 <div className="flex shrink-0 gap-1">
-                  <button className="btn btn-ghost btn-sm h-9 min-h-0 w-9 rounded-xl p-0 text-[var(--ft-plum-soft)] hover:bg-[var(--ft-rose-pale)] hover:text-[var(--ft-rose)]" aria-label={`編輯 ${item.name}`} onClick={() => setDraft(toDraft(item))}><Pencil className="h-4 w-4" /></button>
+                  <button className="btn btn-ghost btn-sm h-9 min-h-0 w-9 rounded-xl p-0 text-[var(--ft-plum-soft)] hover:bg-[var(--ft-rose-pale)] hover:text-[var(--ft-rose)]" aria-label={`編輯 ${item.name}`} onClick={() => openDraft(toDraft(item))}><Pencil className="h-4 w-4" /></button>
                   <button className="btn btn-ghost btn-sm h-9 min-h-0 w-9 rounded-xl p-0 text-[var(--ft-plum-soft)] hover:bg-rose-50 hover:text-rose-600" aria-label={`移除 ${item.name}`} onClick={() => void removeItem(item)}><Trash2 className="h-4 w-4" /></button>
                 </div>
               </div>
@@ -385,8 +397,8 @@ export default function ShoppingPage() {
         <div className="fixed inset-0 z-[80] flex items-end justify-center bg-[#2e1838]/35 p-0 backdrop-blur-sm sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-labelledby="shopping-dialog-title">
           <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-[26px] border border-[var(--ft-line)] bg-[var(--ft-paper)] shadow-2xl sm:max-w-3xl sm:rounded-[26px]">
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--ft-line)] bg-[var(--ft-paper)]/95 px-5 py-4 backdrop-blur">
-              <div><p className="text-xs font-bold text-[var(--ft-peach)]">{draft.id ? "編輯資料" : "新增項目"}</p><h2 id="shopping-dialog-title" className="text-xl font-black text-[var(--ft-plum)]">{draft.id ? draft.name : "完整加入待購清單"}</h2></div>
-              <button className="btn btn-ghost h-10 min-h-0 w-10 rounded-full p-0" aria-label="關閉" onClick={() => setDraft(null)}><X className="h-5 w-5" /></button>
+              <div><p className="text-xs font-bold text-[#b93a08]">{draft.id ? "編輯資料" : "新增項目"}</p><h2 id="shopping-dialog-title" className="text-xl font-black text-[var(--ft-plum)]">{draft.id ? draft.name : "完整加入待購清單"}</h2></div>
+              <button className="btn btn-ghost h-10 min-h-0 w-10 rounded-full p-0" aria-label="關閉" onClick={requestCloseDraft}><X className="h-5 w-5" /></button>
             </div>
 
             <div className="grid gap-4 p-5 sm:grid-cols-2">

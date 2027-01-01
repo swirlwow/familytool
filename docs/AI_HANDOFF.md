@@ -205,3 +205,13 @@ Richart、Chill 2.0、CUBE、大戶等依個別期限管理，查詢頁自動檢
 - PATCH /api/bills 對已繳帳單仍只接受備註；更正走 POST action=correct_paid，並比對畫面所見的原金額。
 
 需要 migration 20261227010000_correct_paid_bill，先套用再部署，只新增函式、不修改既有資料。測試：npm test、npm run test:finance-db；畫面以假資料在 390 及 1366 寬度檢查，未登入正式站驗收。
+
+## 表單防誤關與畫面修正（2027-01-01）
+
+- 表單有未儲存內容時，點外面、Esc、✕ 及返回鍵都會先詢問；沒有修改則直接關閉。「取消」按鈕不詢問。新表單請用 AppModal 的 `value`／`busy`，或 src/hooks/useModalGuard.ts。
+- 返回鍵由 src/lib/client/modal-history.ts 在表單開啟時加入一筆歷程。加入時必須保留 `window.history.state`，否則 Next.js 會在返回時重新載入頁面。
+- daisyUI 的邊框寬度取自 `--border`，本專案將它用作顏色，因此核取方塊與開關的外框改在 family-theme.css 明確設定。
+- 財務儀表板預設同時顯示支出與收入；只篩選一種類型時，只顯示該類型的合計。
+- 信用卡管理與我的資料庫改用全站字型，並加深對比不足的按鈕與金額文字。
+
+無資料庫遷移。測試：npm test、型別檢查、ESLint；以假資料在 360、390、768 及 1440 寬度檢查正式建置，未登入正式站驗收。使用者已看過預覽並同意上線（2027-01-01）。

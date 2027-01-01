@@ -21,6 +21,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
+import { useModalGuard } from "@/hooks/useModalGuard";
 import {
   blank,
   changed,
@@ -116,15 +117,16 @@ export default function Page() {
     setScreen(view);
   }
   function close() {
-    if (busy) return;
-    if (
-      screen === "edit" &&
-      (attachment !== undefined || changed(draft, opened.current)) &&
-      !confirm("內容尚未儲存，確定要關閉並放棄修改？")
-    )
-      return;
-    open("");
+    requestClose();
   }
+  const requestClose = useModalGuard({
+    open: !!screen,
+    isDirty: () =>
+      screen === "edit" &&
+      (attachment !== undefined || changed(draft, opened.current)),
+    onClose: () => open(""),
+    busy,
+  });
   useEffect(() => {
     if (screen) {
       dialog.current?.showModal();

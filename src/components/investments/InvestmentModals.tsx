@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { useModalGuard } from "@/hooks/useModalGuard";
 import { estimateTradingCosts, resolveDividendStatus } from "@/lib/investments";
 import { taipeiDate } from "@/lib/investment-provenance";
 import type {
@@ -28,9 +29,11 @@ const selectClass = "select select-bordered w-full rounded-lg";
 const Label = ({ title, children, wide = false }: { title: string; children: ReactNode; wide?: boolean }) => <label className={wide ? "sm:col-span-2" : ""}><span className="mb-1 block text-xs font-bold text-slate-500">{title}</span>{children}</label>;
 
 function ModalFrame({ title, subtitle, saving, onClose, onSubmit, children }: { title: string; subtitle?: string; saving: boolean; onClose: () => void; onSubmit: () => void; children: ReactNode }) {
-  return <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/35 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+  const touched = useRef(false);
+  const requestClose = useModalGuard({ isDirty: () => touched.current, onClose, busy: saving });
+  return <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/35 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(event) => event.target === event.currentTarget && requestClose()} onInput={() => { touched.current = true; }}>
     <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:max-w-3xl sm:rounded-xl">
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3"><div><h2 className="text-lg font-black text-slate-900">{title}</h2>{subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}</div><button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="關閉"><X className="h-5 w-5" /></button></div>
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3"><div><h2 className="text-lg font-black text-slate-900">{title}</h2>{subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}</div><button className="btn btn-ghost btn-sm" onClick={requestClose} aria-label="關閉"><X className="h-5 w-5" /></button></div>
       <div className="grid gap-4 p-4 sm:grid-cols-2">{children}</div>
       <div className="sticky bottom-0 flex justify-end gap-2 border-t border-slate-200 bg-white px-4 py-3"><button className="btn btn-ghost rounded-lg" onClick={onClose}>取消</button><button className="btn rounded-lg border-0 bg-indigo-600 px-6 text-white hover:bg-indigo-700" disabled={saving} onClick={onSubmit}>{saving && <span className="loading loading-spinner loading-sm" />}儲存</button></div>
     </div>

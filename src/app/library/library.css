@@ -5,10 +5,8 @@
   margin: 0;
   background: #fffcf6;
   color: #202e55;
-  font:
-    15px/1.6 "Microsoft JhengHei",
-    system-ui,
-    sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
 }
 .ft-lib button,
 .ft-lib input,
@@ -496,7 +494,7 @@
     background-position: 82% center;
   }
   @media (max-width: 370px) {
-    .ft-lib nav button:not(.plain) svg {
+    .ft-lib nav button:not([aria-label]) svg {
       display: none;
     }
   }

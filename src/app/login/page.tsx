@@ -190,7 +190,7 @@ export default function LoginPage() {
                 新密碼
               </label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-slate-500">
                   <Lock className="w-4 h-4" />
                 </span>
                 <input
@@ -211,7 +211,7 @@ export default function LoginPage() {
                 再次確認
               </label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-slate-500">
                   <Lock className="w-4 h-4" />
                 </span>
                 <input
@@ -244,7 +244,7 @@ export default function LoginPage() {
               電子郵件
             </label>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-slate-500">
                 <Mail className="w-4 h-4" />
               </span>
               <input
@@ -264,7 +264,7 @@ export default function LoginPage() {
               密碼
             </label>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-slate-500">
                 <Lock className="w-4 h-4" />
               </span>
               <input

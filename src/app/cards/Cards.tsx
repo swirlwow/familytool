@@ -1,6 +1,7 @@
 "use client";
 import Rewards from "./Rewards";
 import {useRef,useState,useEffect} from "react";
+import {useModalGuard} from "@/hooks/useModalGuard";
 import {book,key,credit,rolledOver,totals,type Bill} from "./model";
 
 const money=(n:number)=>"$"+n.toLocaleString("zh-TW");
@@ -78,7 +79,10 @@ export default function Cards({initial,save,husbandCards=[],dues={},owner="local
  const [cardName,setCardName]=useState("");
  const names=Array.from(new Set([...(holder==="husband"?husbandCards:[]),...rows.filter(b=>b.holder===holder).map(b=>b.name)]));
  const sums=totals(current);
- function open(e:Editor){setHolder(e.b.holder);setCardName(e.b.name);setError("");setEdit(e);dialog.current?.showModal()}
+ const touched=useRef(false);
+ function closeEditor(){dialog.current?.close();setEdit(undefined);setError("")}
+ const requestClose=useModalGuard({open:!!edit,isDirty:()=>touched.current,onClose:closeEditor,busy});
+ function open(e:Editor){touched.current=false;setHolder(e.b.holder);setCardName(e.b.name);setError("");setEdit(e);dialog.current?.showModal()}
  async function commit(next:Bill[],period:string){
    if(!book.safeParse(next).success){setError("請確認金額、月份及卡片名稱，同月同卡不可重複。");return}
    setBusy(true);setError("");
@@ -151,7 +155,9 @@ export default function Cards({initial,save,husbandCards=[],dues={},owner="local
      }
    }catch{setError("無法匯入，請使用信用卡帳務 JSON 檔。")}
  }}/></label></footer>
- <dialog ref={dialog} onCancel={e=>{if(busy)e.preventDefault();else setEdit(undefined)}}>
+ <dialog ref={dialog} onInput={()=>{touched.current=true}} onCancel={e=>{e.preventDefault();requestClose()}}
+  // Browsers may force a repeated Esc through; reopen so the draft is not lost.
+  onClose={()=>{if(edit&&!dialog.current?.open)dialog.current?.showModal()}}>
  {edit&&<form onSubmit={e=>{
     e.preventDefault();
     const data=new FormData(e.currentTarget);
@@ -188,7 +194,7 @@ export default function Cards({initial,save,husbandCards=[],dues={},owner="local
  <footer>{existing&&existing.kind===edit.kind&&<button disabled={busy} type="button" onClick={()=>{
  if(confirm("刪除這筆繳款紀錄？"))void update(edit.b,{...edit.b,payments:edit.b.payments.filter((_,i)=>i!==edit.index)})
  }}>刪除紀錄</button>}
- <button type="button" disabled={busy} onClick={()=>{dialog.current?.close();setEdit(undefined);setError("")}}>取消</button>
+ <button type="button" disabled={busy} onClick={closeEditor}>取消</button>
  <button disabled={busy} className="primary">儲存</button></footer>
  </form>}
  </dialog>

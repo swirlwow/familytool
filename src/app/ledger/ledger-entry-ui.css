@@ -33,10 +33,10 @@
 .family-content .ledger-pilot .ledger-entry-fields :is(.input,.select) { border:1px solid #d8deed !important; border-radius:7px !important; background-color:#fff !important; min-height:40px; height:40px; font-size:14px; }
 .family-content .ledger-pilot .ledger-entry-fields .choice-field { background:#fff !important; border-color:#f5dce2 !important; padding:8px; }
 .family-content .ledger-pilot .ledger-entry-fields .choice-pill { border-radius:8px; background:#fff; font-size:12px; min-height:34px; }
-.family-content .ledger-pilot .ledger-entry-fields [role="radio"][aria-checked="true"] { background:#ff6b75 !important; border-color:#ff6b75 !important; color:#fff !important; }
-.family-content .ledger-pilot .ledger-entry-fields [aria-label="付款方式"] [aria-checked="true"] { background:#078af2 !important; border-color:#078af2 !important; }
-.family-content .ledger-pilot .ledger-entry-fields [aria-label="付款人"] [aria-checked="true"] { background:#8859ed !important; border-color:#8859ed !important; }
-.family-content .ledger-pilot .ledger-entry-fields > div:last-child > button { background:linear-gradient(110deg,#ff646c,#ff858c) !important; color:#fff !important; border:0 !important; border-radius:9px !important; min-height:46px; box-shadow:none !important; }
+.family-content .ledger-pilot .ledger-entry-fields [role="radio"][aria-checked="true"] { background:#d6334c !important; border-color:#d6334c !important; color:#fff !important; }
+.family-content .ledger-pilot .ledger-entry-fields [aria-label="付款方式"] [aria-checked="true"] { background:#0b6bcb !important; border-color:#0b6bcb !important; }
+.family-content .ledger-pilot .ledger-entry-fields [aria-label="付款人"] [aria-checked="true"] { background:#7a46e6 !important; border-color:#7a46e6 !important; }
+.family-content .ledger-pilot .ledger-entry-fields > div:last-child > button { background:linear-gradient(110deg,#d6334c,#c92f55) !important; color:#fff !important; border:0 !important; border-radius:9px !important; min-height:46px; box-shadow:none !important; }
 .family-content .ledger-pilot .ledger-records-panel { border:1px solid #b9edf1 !important; border-radius:12px !important; box-shadow:none !important; background:#fff !important; }
 .family-content .ledger-pilot .ledger-records-panel > div:first-child { background:linear-gradient(100deg,#63e3e5,#6ae6e3) !important; border-color:#b9edf1 !important; min-height:0; }
 .family-content .ledger-pilot .ledger-records-panel h2 { color:#06496a !important; font-size:16px; }

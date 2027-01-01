@@ -722,3 +722,21 @@ body {
   .merchant-management { padding: 14px; }
   .merchant-heading { align-items: flex-start; }
 }
+
+/* Amounts and labels on pale tints need the darker step to stay readable. */
+.family-shell :is(.text-rose-500, .text-rose-600) { color: #be123c !important; }
+.family-shell :is(.text-emerald-500, .text-emerald-600) { color: #047857 !important; }
+.family-shell :is(.text-sky-500, .text-sky-600) { color: #0369a1 !important; }
+.family-shell :is(.text-orange-500, .text-orange-600) { color: #b93a08 !important; }
+
+/* daisyUI takes its border width from --border, which this app uses for a colour,
+   so an unchecked box or switch had no outline at all. */
+:is(.family-shell, body) input:is(.checkbox, .toggle) { border: 1.5px solid #7d6c8a !important; background-color: #fff; }
+:is(.family-shell, body) input.checkbox:checked { border-color: #7047c6 !important; background-color: #7047c6; color: #fff; }
+:is(.family-shell, body) input.toggle { background-color: #ece6f2; color: #6b5a78; }
+:is(.family-shell, body) input.toggle:checked { border-color: #7047c6 !important; background-color: #7047c6; color: #fff; }
+
+.family-content .btn.bill-delete { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; margin-left: 8px; }
+@media (max-width: 1023px) {
+  .family-content .btn.bill-delete { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+}
