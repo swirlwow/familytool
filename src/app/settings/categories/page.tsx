@@ -163,7 +163,7 @@ function SortableGroupCard({
                 "h-8 px-3 text-xs font-medium rounded-lg",
                 inactive
                   ? "text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
-                  : "text-amber-600 hover:text-amber-700 hover:bg-amber-50",
+                  : "text-amber-700 hover:text-amber-800 hover:bg-amber-50",
               ].join(" ")}
               onClick={onToggleActive}
               onPointerDown={(e) => e.stopPropagation()}
@@ -175,7 +175,7 @@ function SortableGroupCard({
               type="button"
               size="sm"
               variant="ghost"
-              className="h-8 w-8 p-0 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+              className="h-8 w-8 p-0 text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors"
               onClick={onDelete}
               title="刪除"
               aria-label={`刪除大分類「${group.name}」`}
@@ -293,7 +293,7 @@ function SortableCategoryCard({
                 "h-8 px-3 text-xs font-medium rounded-lg",
                 inactive
                   ? "text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
-                  : "text-amber-600 hover:text-amber-700 hover:bg-amber-50",
+                  : "text-amber-700 hover:text-amber-800 hover:bg-amber-50",
               ].join(" ")}
               onClick={onToggleActive}
               onPointerDown={(e) => e.stopPropagation()}
@@ -305,7 +305,7 @@ function SortableCategoryCard({
               type="button"
               size="sm"
               variant="ghost"
-              className="h-8 w-8 p-0 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+              className="h-8 w-8 p-0 text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors"
               onClick={onDelete}
               title="刪除"
               aria-label={`刪除小分類「${row.name}」`}

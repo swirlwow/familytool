@@ -120,7 +120,7 @@ export default function LedgerDashboardPage() {
   const [to, setTo] = useState<string>(init.to);
 
   // 類型：支出 / 收入 / 全部
-  const [typeFilter, setTypeFilter] = useState<"expense" | "income" | "all">("expense");
+  const [typeFilter, setTypeFilter] = useState<"expense" | "income" | "all">("all");
 
   // 分類篩選
   const [groupFilter, setGroupFilter] = useState<string>("__ALL__");
@@ -802,22 +802,23 @@ export default function LedgerDashboardPage() {
       ) : null}
 
       {/* KPI */}
-      <div className="summary-grid grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl p-4 bg-red-50 border border-red-100">
+      <div className={cn("summary-grid grid grid-cols-1 gap-3", typeFilter === "all" && "sm:grid-cols-3")}>
+        {/* A single type only shows its own total: the other one is filtered out, not zero. */}
+        {typeFilter !== "income" && <div className="summary-expense rounded-2xl p-4 bg-red-50 border border-red-100">
           <p className="text-sm text-slate-700 font-bold">總支出</p>
           <p className="mt-1 text-xl font-black text-red-600">
             {totalExpense.toLocaleString()}
           </p>
-        </div>
+        </div>}
 
-        <div className="rounded-2xl p-4 bg-green-50 border border-green-100">
+        {typeFilter !== "expense" && <div className="summary-income rounded-2xl p-4 bg-green-50 border border-green-100">
           <p className="text-sm text-slate-700 font-bold">總收入</p>
-          <p className="mt-1 text-xl font-black text-green-600">
+          <p className="mt-1 text-xl font-black text-green-700">
             {totalIncome.toLocaleString()}
           </p>
-        </div>
+        </div>}
 
-        <div className="rounded-2xl p-4 bg-slate-50 border border-slate-100">
+        {typeFilter === "all" && <div className="summary-net rounded-2xl p-4 bg-slate-50 border border-slate-100">
           <p className="text-sm text-slate-700 font-bold">篩選結果淨額</p>
           <p
             className={cn(
@@ -827,7 +828,7 @@ export default function LedgerDashboardPage() {
           >
             {net.toLocaleString()}
           </p>
-        </div>
+        </div>}
       </div>
 
       <div className="space-y-6">
@@ -881,7 +882,7 @@ export default function LedgerDashboardPage() {
 
               {/* income */}
               <div className="rounded-2xl border border-slate-100 p-4 bg-slate-50/50">
-                <div className="text-sm font-black mb-3 text-green-600 tracking-wide border-b border-slate-200 pb-2">
+                <div className="text-sm font-black mb-3 text-green-700 tracking-wide border-b border-slate-200 pb-2">
                   收入排行
                 </div>
                 {groupSummaryIncome.length === 0 ? (
@@ -898,7 +899,7 @@ export default function LedgerDashboardPage() {
                         <span className="text-slate-700 font-bold text-sm">
                           {name}
                         </span>
-                        <span className="font-black text-green-600 tabular-nums">
+                        <span className="font-black text-green-700 tabular-nums">
                           ${amt.toLocaleString()}
                         </span>
                       </div>
@@ -911,7 +912,7 @@ export default function LedgerDashboardPage() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {(() => {
                 const list = typeFilter === "income" ? groupSummaryIncome : groupSummaryExpense;
-                const colorClass = typeFilter === "income" ? "text-green-600" : "text-red-600";
+                const colorClass = typeFilter === "income" ? "text-green-700" : "text-red-600";
 
                 if (list.length === 0) {
                   return (
@@ -1010,7 +1011,7 @@ export default function LedgerDashboardPage() {
                             <div
                               className={cn(
                                 "text-2xl font-black tabular-nums leading-tight",
-                                isIncome ? "text-green-600" : "text-red-600"
+                                isIncome ? "text-green-700" : "text-red-600"
                               )}
                             >
                               {Number(r.amount || 0).toLocaleString()}
@@ -1136,7 +1137,7 @@ export default function LedgerDashboardPage() {
                             <td
                               className={cn(
                                 "px-4 py-3 text-right font-black tabular-nums whitespace-nowrap text-base",
-                                isIncome ? "text-green-600" : "text-red-600"
+                                isIncome ? "text-green-700" : "text-red-600"
                               )}
                             >
                               {Number(x.amount || 0).toLocaleString()}

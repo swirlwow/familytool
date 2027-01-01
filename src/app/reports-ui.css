@@ -176,9 +176,9 @@
   padding: 16px !important;
   box-shadow: none !important;
 }
-.dashboard-ui .summary-grid > div:first-child { background: #fff1f3 !important; border-color: #ffd2db !important; }
-.dashboard-ui .summary-grid > div:nth-child(2) { background: #eafaf3 !important; border-color: #c0ecdc !important; }
-.dashboard-ui .summary-grid > div:last-child { background: #f0eafa !important; border-color: #d9caef !important; }
+.dashboard-ui .summary-grid > .summary-expense { background: #fff1f3 !important; border-color: #ffd2db !important; }
+.dashboard-ui .summary-grid > .summary-income { background: #eafaf3 !important; border-color: #c0ecdc !important; }
+.dashboard-ui .summary-grid > .summary-net { background: #f0eafa !important; border-color: #d9caef !important; }
 .dashboard-ui .rounded-3xl { padding: 16px !important; }
 .dashboard-ui .dashboard-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .dashboard-ui .dashboard-filters > div { min-width: 0; }

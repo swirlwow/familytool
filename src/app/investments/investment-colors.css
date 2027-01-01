@@ -34,5 +34,5 @@
 .reports-ui.investments-ui table :is(th,td) { border-color:#cde8fa !important; }
 .reports-ui.investments-ui table tbody tr:hover { background:#f0faff; }
 .reports-ui.investments-ui table .btn { background:linear-gradient(#f1faff,#dcf2ff) !important; border-color:#91d1fa !important; color:#0069d9 !important; }
-.reports-ui.investments-ui table .btn:has(.lucide-pencil) { background:linear-gradient(#ffae54,#ff830e) !important; border-color:#ffb36a !important; color:#fff !important; }
+.reports-ui.investments-ui table .btn:has(.lucide-pencil) { background:linear-gradient(#ffae54,#ff830e) !important; border-color:#ffb36a !important; color:#4a2300 !important; }
 .reports-ui.investments-ui :is(input,select,.input) { border-color:#afd9ff !important; }

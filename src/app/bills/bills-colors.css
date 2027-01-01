@@ -23,7 +23,7 @@
 .family-content .bills-color-entry > summary h2 svg { background:#fff; color:#ff943f !important; border-radius:50%; padding:2px; }
 .family-content .bills-color-entry > div { border-color:#ffe0c0 !important; padding:14px; }
 .family-content .bills-color-entry .collapse { background:#fff6eb !important; border-color:#ffdbb5 !important; }
-.family-content .bills-color-entry button { background:linear-gradient(#ffad49,#ff8615) !important; color:#fff !important; border-radius:6px !important; box-shadow:none !important; }
+.family-content .bills-color-entry button { background:linear-gradient(#ffad49,#ff8615) !important; color:#4a2300 !important; border-radius:6px !important; box-shadow:none !important; }
 .family-content .bills-color-entry input { border-color:#ccdcee !important; background:#fff !important; border-radius:6px !important; }
 .family-content .bills-color-list { border-color:#b9dffc !important; border-radius:9px !important; box-shadow:none !important; }
 .family-content .bills-color-list > div:first-child { background:linear-gradient(100deg,#b7dfff,#b3ddfb) !important; padding:10px 14px; border-color:#b9dffc !important; }

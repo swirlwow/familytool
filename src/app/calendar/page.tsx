@@ -8,7 +8,7 @@ import "./calendar-ui.css";
 import "../calendar-backup-ui.css";
 import { useToast } from "@/hooks/use-toast";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
-import { AppModal } from "@/components/ui/app-modal";
+import { AppModal, AppModalClose } from "@/components/ui/app-modal";
 import { GoogleCalendarSyncButton } from "@/components/google-calendar-sync-button";
 import { CALENDAR_COLORS, CALENDAR_OWNERS, calendarPrimaryOwner } from "@/lib/calendar-colors";
 import { matchesCalendarOwner, toggleCalendarOwnerFilter, type CalendarOwnerFilter, type CalendarPerson } from "@/lib/calendar-filter";
@@ -1008,7 +1008,7 @@ export default function CalendarPage() {
       )}
 
       {draft && (
-        <AppModal title={draft.mode === "new" ? "新增行程" : "編輯行程"} onClose={closeDraft}>
+        <AppModal title={draft.mode === "new" ? "新增行程" : "編輯行程"} onClose={closeDraft} value={draft} busy={saving || deleting}>
           <div className="calendar-editor relative w-full bg-white">
             <div className="w-full flex justify-center pt-3 pb-1 sm:hidden">
               <div className="w-12 h-1.5 bg-slate-200 rounded-full"></div>
@@ -1029,14 +1029,12 @@ export default function CalendarPage() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <button
+                  <AppModalClose
                     className="h-9 w-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 grid place-items-center"
-                    onClick={closeDraft}
                     aria-label="關閉"
-                    type="button"
                   >
                     <X className="w-4 h-4" />
-                  </button>
+                  </AppModalClose>
                   <button
                     className="h-9 px-4 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-sm font-bold shadow-md shadow-orange-600/20 disabled:opacity-60"
                     onClick={saveDraft}

@@ -529,8 +529,8 @@ export default function BillsPage() {
             <FilePenLine className="h-4 w-4" />{b.status === "paid" ? "查看明細" : "修改資料"}
           </button>
         )}
-        <button className="btn btn-ghost btn-sm btn-square h-8 min-h-8 w-8 rounded-full text-slate-400 hover:bg-rose-50 hover:text-rose-500" onClick={() => setPendingAction({ kind: "delete", bill: b })} title="刪除" aria-label={`刪除帳單「${b.name_snapshot}」`}>
-          <Trash2 className="h-4 w-4" />
+        <button className="btn btn-ghost btn-sm btn-square bill-delete rounded-full text-slate-500 hover:bg-rose-50 hover:text-rose-500" onClick={() => setPendingAction({ kind: "delete", bill: b })} title="刪除" aria-label={`刪除帳單「${b.name_snapshot}」`}>
+          <Trash2 className="h-5 w-5 shrink-0" />
         </button>
       </div>
     );
@@ -789,7 +789,7 @@ export default function BillsPage() {
 
         {/* Pay Modal */}
         {paying && (
-          <AppModal title="付款並記帳" onClose={() => setPaying(null)}>
+          <AppModal title="付款並記帳" onClose={() => setPaying(null)} value={payForm} busy={posting}>
             <div className="modal-box max-w-2xl rounded-lg border border-white/20 p-0 shadow-2xl">
               <div className="border-b border-slate-200 bg-slate-50 px-5 py-4 sm:px-6">
                 <div className="flex items-center gap-3">
@@ -849,7 +849,7 @@ export default function BillsPage() {
         )}
 
         {detailing ? (
-          <AppModal title="帳單資料" onClose={() => setDetailing(null)} wide={false}>
+          <AppModal title="帳單資料" onClose={() => setDetailing(null)} wide={false} value={correcting ? undefined : detailForm}>
             <div className="modal-box max-w-md rounded-lg p-0">
               <div className="border-b border-slate-200 px-5 py-4">
                 <h3 className="font-black text-slate-800">

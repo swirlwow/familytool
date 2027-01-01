@@ -279,7 +279,7 @@ export default function StickiesPage() {
               {/* Search Bar */}
               <div className="flex items-center gap-2">
                 <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 z-10 -translate-y-1/2 pointer-events-none" />
                   <input
                     className="input input-sm md:input-md input-bordered w-full pl-10 rounded-xl focus:border-amber-400 bg-slate-50 border-slate-200 focus:bg-white transition-all text-slate-900"
                     placeholder="搜尋標題或內容..."

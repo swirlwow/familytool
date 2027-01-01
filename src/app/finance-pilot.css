@@ -146,15 +146,15 @@
 /* Decorative status badges must not change the shared label alignment. */
 .settlement-redesign .summary-grid > div > div:first-child > span:has(svg) { display: none; }
 .settlement-redesign .summary-grid > div > div:last-child {
-  color: #687795 !important;
+  color: #56637f !important;
   font-size: 12px;
   font-weight: 400;
   white-space: normal;
   overflow: visible;
 }
 .settlement-redesign .summary-grid > div:nth-child(2) .tabular-nums,
-.settlement-redesign .summary-grid > div:nth-child(4) .tabular-nums { color: #fa575f !important; }
-.settlement-redesign .summary-grid > div:nth-child(3) .tabular-nums { color: #059b76 !important; }
+.settlement-redesign .summary-grid > div:nth-child(4) .tabular-nums { color: #c81e45 !important; }
+.settlement-redesign .summary-grid > div:nth-child(3) .tabular-nums { color: #047857 !important; }
 .settlement-redesign .card > div:first-child {
   padding: 9px 12px;
   background: #fff !important;
@@ -191,8 +191,8 @@
   color: #fff !important;
 }
 .family-content .settlement-redesign .btn:has(.lucide-trash-2) {
-  background: #ff7078 !important;
-  border-color: #ff7078 !important;
+  background: #d6334c !important;
+  border-color: #d6334c !important;
   color: #fff !important;
 }
 .family-content .settlement-redesign :is(.input, .select) {

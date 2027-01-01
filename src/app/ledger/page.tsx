@@ -5,7 +5,7 @@ import "./ledger-entry-ui.css";
 
 import { useEffect, useMemo, useState, useRef } from "react";
 import LedgerTabs from "@/components/LedgerTabs";
-import { AppModal } from "@/components/ui/app-modal";
+import { AppModal, AppModalClose } from "@/components/ui/app-modal";
 import { WORKSPACE_ID } from "@/lib/appConfig";
 import {
   TrendingDown,
@@ -158,7 +158,7 @@ function SwipeableRow({ children, onEdit, onDelete }: { children: React.ReactNod
       <button
         type="button"
         aria-label="編輯這筆記帳"
-        className="absolute inset-y-0 left-0 w-20 bg-sky-500 flex flex-col items-center justify-center text-white md:hidden cursor-pointer" 
+        className="absolute inset-y-0 left-0 w-20 bg-sky-700 flex flex-col items-center justify-center text-white md:hidden cursor-pointer"
         onClick={() => { currentX.current = 0; if(rowRef.current) rowRef.current.style.transform = 'translateX(0px)'; onEdit(); }}
       >
         <Edit3 className="w-5 h-5 mb-1" />
@@ -169,7 +169,7 @@ function SwipeableRow({ children, onEdit, onDelete }: { children: React.ReactNod
       <button
         type="button"
         aria-label="刪除這筆記帳"
-        className="absolute inset-y-0 right-0 w-20 bg-rose-500 flex flex-col items-center justify-center text-white md:hidden cursor-pointer" 
+        className="absolute inset-y-0 right-0 w-20 bg-rose-600 flex flex-col items-center justify-center text-white md:hidden cursor-pointer"
         onClick={() => { currentX.current = 0; if(rowRef.current) rowRef.current.style.transform = 'translateX(0px)'; onDelete(); }}
       >
         <Trash2 className="w-5 h-5 mb-1" />
@@ -603,7 +603,7 @@ export default function LedgerPage() {
                   <span className="label-text font-bold text-slate-400 text-xs uppercase">金額</span>
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-lg sm:text-xl font-black text-slate-300">
+                  <span className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-lg sm:text-xl font-black text-slate-500">
                     $
                   </span>
                   <input
@@ -744,7 +744,7 @@ export default function LedgerPage() {
                           </div>
 
                           <div className="w-24 sm:w-40 relative">
-                            <span className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-300">
+                            <span className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-xs font-bold text-slate-500">
                               $
                             </span>
                             <input
@@ -953,15 +953,15 @@ export default function LedgerPage() {
 
       {/* ===== Edit Modal ===== */}
       {editing && (
-        <AppModal title="修改記帳" onClose={() => setEditing(null)}>
+        <AppModal title="修改記帳" onClose={() => setEditing(null)} value={editForm}>
           <div className="modal-box w-full max-w-2xl rounded-2xl sm:rounded-3xl p-0 shadow-2xl border border-white/20">
             <div className="bg-slate-50 px-5 sm:px-8 py-4 sm:py-6 flex items-center justify-between border-b border-slate-200">
               <div>
                 <h3 className="text-lg sm:text-xl font-black text-slate-800">修改記帳內容</h3>
               </div>
-              <button className="btn btn-sm btn-circle btn-ghost" onClick={() => setEditing(null)}>
+              <AppModalClose className="btn btn-sm btn-circle btn-ghost" aria-label="關閉">
                 ✕
-              </button>
+              </AppModalClose>
             </div>
 
             <div className="p-5 sm:p-8 space-y-4 sm:space-y-6 max-h-[65vh] overflow-y-auto bg-white">
@@ -1143,7 +1143,7 @@ export default function LedgerPage() {
                         </select>
 
                         <div className="relative w-28 shrink-0">
-                          <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                          <span className="absolute left-2 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-xs font-bold text-slate-500">
                             $
                           </span>
                           <input

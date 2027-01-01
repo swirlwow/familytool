@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarRange, Check, Pencil, Plus, RefreshCw, X } from "lucide-react";
-import { AppModal } from "@/components/ui/app-modal";
+import { AppModal, AppModalClose } from "@/components/ui/app-modal";
 import { supabase } from "@/lib/supabaseClient";
 import { book } from "@/app/cards/model";
 
@@ -214,7 +214,7 @@ export function BillTemplateManager({ workspaceId }: { workspaceId: string | nul
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
           </button>
-          <button type="button" className="btn btn-sm rounded-lg border-none bg-rose-500 text-white hover:bg-rose-600" onClick={openCreate}>
+          <button type="button" className="btn btn-sm rounded-lg border-none bg-rose-600 text-white hover:bg-rose-700" onClick={openCreate}>
             <Plus className="h-4 w-4" />
             新增
           </button>
@@ -283,13 +283,13 @@ export function BillTemplateManager({ workspaceId }: { workspaceId: string | nul
       )}
 
       {showForm ? (
-        <AppModal title={editing ? "編輯固定帳單" : "新增固定帳單"} onClose={() => setShowForm(false)}>
+        <AppModal title={editing ? "編輯固定帳單" : "新增固定帳單"} onClose={() => setShowForm(false)} value={form} busy={saving}>
           <div className="modal-box max-w-2xl rounded-lg p-0">
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
               <h3 className="font-black text-slate-800">{editing ? "編輯固定帳單" : "新增固定帳單"}</h3>
-              <button type="button" className="btn btn-ghost btn-sm rounded-lg" onClick={() => setShowForm(false)} title="關閉">
+              <AppModalClose className="btn btn-ghost btn-sm rounded-lg" title="關閉">
                 <X className="h-4 w-4" />
-              </button>
+              </AppModalClose>
             </div>
 
             <div className="max-h-[72vh] space-y-5 overflow-y-auto p-5">
